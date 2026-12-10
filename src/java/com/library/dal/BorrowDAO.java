@@ -14,8 +14,7 @@ public class BorrowDAO {
 
     public int countActiveQuota(int userId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM BORROW WHERE UserID = ? AND Status IN ('PENDING', 'BORROWING')";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -41,6 +40,17 @@ public class BorrowDAO {
                         if (rs.next() && rs.getInt(1) >= MAX_ACTIVE_BORROWS) {
                             conn.rollback();
                             return "Bạn đã đạt giới hạn tối đa 5 cuốn (tính cả phiếu chờ duyệt và đang mượn)!";
+                        }
+                    }
+                }
+                String dupSql = "SELECT COUNT(*) FROM BORROW WHERE UserID = ? AND BookID = ? AND Status IN ('PENDING', 'BORROWING')";
+                try (PreparedStatement ps = conn.prepareStatement(dupSql)) {
+                    ps.setInt(1, userId);
+                    ps.setInt(2, bookId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return "Bạn đã có phiếu chờ duyệt hoặc đang mượn cuốn sách này!";
                         }
                     }
                 }
@@ -91,8 +101,7 @@ public class BorrowDAO {
     public String cancelRequest(int borrowId, int userId) {
         String sql = "UPDATE BORROW SET Status = 'CANCELLED' "
                 + "WHERE BorrowID = ? AND UserID = ? AND Status = 'PENDING'";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, borrowId);
             ps.setInt(2, userId);
             int rows = ps.executeUpdate();
@@ -103,14 +112,14 @@ public class BorrowDAO {
     }
 
     /**
-     * U6: Gia hạn sách thêm 7 ngày, CHỈ thực hiện được vào đúng ngày DueDate và khi đang BORROWING.
+     * U6: Gia hạn sách thêm 7 ngày, CHỈ thực hiện được vào đúng ngày DueDate và
+     * khi đang BORROWING.
      */
     public String renewBorrow(int borrowId, int userId) {
         String sql = "UPDATE BORROW SET DueDate = DATEADD(DAY, 7, DueDate), RenewCount = RenewCount + 1 "
                 + "WHERE BorrowID = ? AND UserID = ? AND Status = 'BORROWING' "
                 + "AND DueDate = CAST(GETDATE() AS DATE)";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, borrowId);
             ps.setInt(2, userId);
             int rows = ps.executeUpdate();
@@ -134,8 +143,7 @@ public class BorrowDAO {
                 + "WHERE br.UserID = ? "
                 + "ORDER BY CASE br.Status WHEN 'BORROWING' THEN 1 WHEN 'PENDING' THEN 2 ELSE 3 END, "
                 + "br.DueDate ASC, br.BorrowID DESC";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -165,9 +173,7 @@ public class BorrowDAO {
                 + "JOIN BOOK b ON br.BookID = b.BookID "
                 + "WHERE br.Status = 'PENDING' "
                 + "ORDER BY br.RequestDate ASC, br.BorrowID ASC";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Borrow br = mapBase(rs);
                 br.setUserFullName(rs.getNString("UserFullName"));
@@ -205,9 +211,7 @@ public class BorrowDAO {
         }
         sql.append("ORDER BY br.DueDate ASC, br.BorrowID ASC");
 
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString());
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql.toString()); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Borrow br = mapBase(rs);
                 br.setUserFullName(rs.getNString("UserFullName"));
@@ -233,9 +237,7 @@ public class BorrowDAO {
                 + "LEFT JOIN BOOK_COPY bc ON br.CopyID = bc.CopyID "
                 + "WHERE br.Status IN ('RETURNED', 'REJECTED', 'CANCELLED', 'LOST') "
                 + "ORDER BY br.BorrowID DESC";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Borrow br = mapBase(rs);
                 br.setUserFullName(rs.getNString("UserFullName"));
@@ -250,7 +252,8 @@ public class BorrowDAO {
     }
 
     /**
-     * A3: Duyệt yêu cầu mượn: gán 1 cuốn AVAILABLE -> BORROWED, hạn = hôm nay + 7 ngày.
+     * A3: Duyệt yêu cầu mượn: gán 1 cuốn AVAILABLE -> BORROWED, hạn = hôm nay +
+     * 7 ngày.
      */
     public String approveBorrow(int borrowId) {
         try (Connection conn = DBContext.getConnection()) {
@@ -337,8 +340,7 @@ public class BorrowDAO {
      */
     public String rejectBorrow(int borrowId) {
         String sql = "UPDATE BORROW SET Status = 'REJECTED' WHERE BorrowID = ? AND Status = 'PENDING'";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, borrowId);
             int rows = ps.executeUpdate();
             return rows > 0 ? null : "Phiếu mượn không ở trạng thái Chờ duyệt!";
@@ -428,4 +430,3 @@ public class BorrowDAO {
         return br;
     }
 }
-
