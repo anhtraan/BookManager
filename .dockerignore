@@ -1,0 +1,9 @@
+build/
+dist/
+nbproject/private/
+src/java/db.local.properties
+.env
+.git/
+*.war
+*.log
+.DS_Store

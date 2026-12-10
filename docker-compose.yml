@@ -1,0 +1,58 @@
+services:
+  sqlserver:
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    platform: ${MSSQL_PLATFORM:-linux/amd64}
+    container_name: library-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD:-Bboytqa1@}"
+      MSSQL_PID: "${MSSQL_PID:-Developer}"
+      TZ: "${TZ:-Asia/Ho_Chi_Minh}"
+    ports:
+      - "${DB_PORT:-1433}:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    restart: unless-stopped
+
+  db-init:
+    image: ${MSSQL_TOOLS_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    platform: linux/amd64
+    container_name: library-db-init
+    depends_on:
+      - sqlserver
+    environment:
+      DB_SERVER: sqlserver
+      DB_PORT: "1433"
+      DB_USERNAME: "${DB_USERNAME:-sa}"
+      DB_PASSWORD: "${DB_PASSWORD:-Bboytqa1@}"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    volumes:
+      - ./script.sql:/init/script.sql:ro
+      - ./docker/init-db.sh:/init/init-db.sh:ro
+    entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /init/init-db.sh | bash"]
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: library-app
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DB_SERVER: sqlserver
+      DB_PORT: "1433"
+      DB_NAME: "${DB_NAME:-LibraryDB}"
+      DB_USERNAME: "${DB_USERNAME:-sa}"
+      DB_PASSWORD: "${DB_PASSWORD:-Bboytqa1@}"
+      DB_ENCRYPT: "${DB_ENCRYPT:-true}"
+      DB_TRUST_CERT: "${DB_TRUST_CERT:-true}"
+      TZ: "${TZ:-Asia/Ho_Chi_Minh}"
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  mssql_data:

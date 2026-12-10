@@ -1,0 +1,91 @@
+package com.library.model;
+
+public class Book {
+    private int bookId;
+    private int categoryId;
+    private String categoryName;
+    private String title;
+    private String author;
+    private String description;
+
+    // Derived counts (not stored in DB)
+    private int totalCopies;     // Status <> 'LOST'
+    private int availableCopies; // Status = 'AVAILABLE'
+    private int lostCopies;      // Status = 'LOST'
+
+    public Book() {
+    }
+
+    public int getBookId() {
+        return bookId;
+    }
+
+    public void setBookId(int bookId) {
+        this.bookId = bookId;
+    }
+
+    public int getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(int categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public int getTotalCopies() {
+        return totalCopies;
+    }
+
+    public void setTotalCopies(int totalCopies) {
+        this.totalCopies = totalCopies;
+    }
+
+    public int getAvailableCopies() {
+        return availableCopies;
+    }
+
+    public void setAvailableCopies(int availableCopies) {
+        this.availableCopies = availableCopies;
+    }
+
+    public int getLostCopies() {
+        return lostCopies;
+    }
+
+    public void setLostCopies(int lostCopies) {
+        this.lostCopies = lostCopies;
+    }
+}
+
