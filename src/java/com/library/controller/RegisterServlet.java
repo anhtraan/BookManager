@@ -49,6 +49,11 @@ public class RegisterServlet extends HttpServlet {
             req.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(req, resp);
             return;
         }
+        if (password.length() < 6) {
+            req.setAttribute("error", "Mật khẩu phải có ít nhất 6 ký tự.");
+            req.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(req, resp);
+            return;
+        }
 
         try {
             if (userDAO.existsByPhone(phone)) {
@@ -70,4 +75,3 @@ public class RegisterServlet extends HttpServlet {
         }
     }
 }
-
