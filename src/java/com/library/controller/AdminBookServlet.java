@@ -76,6 +76,7 @@ public class AdminBookServlet extends HttpServlet {
                 b.setTitle(title);
                 b.setAuthor(author);
                 b.setDescription(description);
+                b.setImageUrl(req.getParameter("imageUrl"));
 
                 String err;
                 if ("add".equals(action)) {

@@ -52,6 +52,12 @@
             <textarea id="description" name="description" rows="2" placeholder="Mô tả ngắn về sách..."><c:out value="${editBook.description}"/></textarea>
         </div>
 
+        <div class="form-group">
+            <label for="imageUrl">Ảnh bìa (tùy chọn)</label>
+            <input type="text" id="imageUrl" name="imageUrl" maxlength="500" value="<c:out value='${editBook.imageUrl}'/>"
+                   placeholder="images/books/ten-anh.jpg hoặc https://...">
+        </div>
+
         <div class="actions-cell">
             <button type="submit" class="btn btn-primary">
                 <c:choose>
@@ -105,11 +111,24 @@
             <c:forEach var="b" items="${books}">
                 <tr>
                     <td>#${b.bookId}</td>
-                    <td>
-                        <strong><c:out value="${b.title}"/></strong>
-                        <c:if test="${b.totalCopies == 0 && b.lostCopies > 0}">
-                            <br><span class="badge badge-red">Đã ẩn khỏi danh mục (mất hết)</span>
-                        </c:if>
+                    <td class="book-title-cell">
+                      <div class="book-info">
+                        <c:choose>
+                            <c:when test="${not empty b.imageUrl}">
+                                <c:set var="coverSrc" value="${b.externalImage ? b.imageUrl : pageContext.request.contextPath.concat('/').concat(b.imageUrl)}"/>
+                                <img class="book-cover" src="<c:out value='${coverSrc}'/>" alt="" loading="lazy">
+                            </c:when>
+                            <c:otherwise>
+                                <div class="book-cover book-cover-empty">Chưa có ảnh</div>
+                            </c:otherwise>
+                        </c:choose>
+                        <div>
+                            <strong><c:out value="${b.title}"/></strong>
+                            <c:if test="${b.totalCopies == 0 && b.lostCopies > 0}">
+                                <br><span class="badge badge-red">Đã ẩn khỏi danh mục (mất hết)</span>
+                            </c:if>
+                        </div>
+                      </div>
                     </td>
                     <td><c:out value="${b.author}"/></td>
                     <td><span class="badge badge-blue"><c:out value="${b.categoryName}"/></span></td>

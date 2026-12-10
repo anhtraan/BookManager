@@ -7,6 +7,7 @@ public class Book {
     private String title;
     private String author;
     private String description;
+    private String imageUrl;     // Đường dẫn ảnh bìa (tương đối với context path) hoặc URL đầy đủ
 
     // Derived counts (not stored in DB)
     private int totalCopies;     // Status <> 'LOST'
@@ -62,6 +63,19 @@ public class Book {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    /** true nếu ImageUrl là URL đầy đủ (http/https), ngược lại là đường dẫn trong ứng dụng. */
+    public boolean isExternalImage() {
+        return imageUrl != null && (imageUrl.startsWith("http://") || imageUrl.startsWith("https://"));
     }
 
     public int getTotalCopies() {

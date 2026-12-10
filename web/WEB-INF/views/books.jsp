@@ -58,7 +58,21 @@
                 <tbody>
                     <c:forEach var="b" items="${books}">
                         <tr>
-                            <td><strong><c:out value="${b.title}"/></strong></td>
+                            <td class="book-title-cell">
+                              <div class="book-info">
+                                <c:choose>
+                                    <c:when test="${not empty b.imageUrl}">
+                                        <c:set var="coverSrc" value="${b.externalImage ? b.imageUrl : pageContext.request.contextPath.concat('/').concat(b.imageUrl)}"/>
+                                        <img class="book-cover" src="<c:out value='${coverSrc}'/>" alt="<c:out value='${b.title}'/>" loading="lazy"
+                                             onerror="this.outerHTML='&lt;div class=&quot;book-cover book-cover-empty&quot;&gt;Chưa có ảnh bìa&lt;/div&gt;'">
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div class="book-cover book-cover-empty">Chưa có ảnh bìa</div>
+                                    </c:otherwise>
+                                </c:choose>
+                                <strong><c:out value="${b.title}"/></strong>
+                              </div>
+                            </td>
                             <td><c:out value="${b.author}"/></td>
                             <td><span class="badge badge-blue"><c:out value="${b.categoryName}"/></span></td>
                             <td>

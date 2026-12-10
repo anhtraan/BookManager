@@ -23,6 +23,7 @@ Sau đó mở project trong NetBeans và nhấn **Run** (cấu hình mặc đị
 ## 2. Chạy trên Windows với SQL Server + NetBeans/Tomcat
 
 1. Mở **SQL Server Management Studio (SSMS)** trên Windows và chạy file `script.sql` để tạo database `LibraryDB`.
+   - Nếu đã có `LibraryDB` từ phiên bản cũ (6 tựa sách, chưa có ảnh bìa), chạy `script_update_books.sql` để thêm cột ảnh bìa và đủ 48 tựa sách mà không mất dữ liệu mượn/trả.
 2. Kiểm tra thông tin kết nối trong `src/java/db.properties`:
    - Mặc định: `DB_SERVER=localhost`, `DB_PORT=1433`, `DB_NAME=LibraryDB`, `DB_USERNAME=sa`, `DB_PASSWORD=Bboytqa1@`.
    - Nếu SQL Server trên Windows dùng mật khẩu khác, port khác, hoặc **SQL Server Express** (`SQLEXPRESS`), tạo file `src/java/db.local.properties` (hoặc sửa `src/java/db.properties`), ví dụ:

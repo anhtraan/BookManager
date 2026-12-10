@@ -335,3 +335,51 @@ tr:hover td {
     background: #ffffff;
 }
 
+
+/* ===== Ảnh bìa sách ===== */
+.book-title-cell {
+    min-width: 220px;
+}
+
+.book-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.book-cover {
+    flex-shrink: 0;
+    display: block;
+    width: 55px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #e5e7eb;
+    background-color: #f3f4f6;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.book-cover-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    font-size: 0.65rem;
+    line-height: 1.2;
+    color: #6b7280;
+    text-align: center;
+    background: linear-gradient(160deg, #e0e7ff, #f3f4f6);
+}
+/* Di chuột vào ảnh bìa: phóng to gấp 8 (440x640) */
+img.book-cover {
+    position: relative;
+    transform-origin: left center;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: zoom-in;
+}
+
+img.book-cover:hover {
+    transform: scale(8);
+    z-index: 20;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
