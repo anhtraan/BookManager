@@ -29,6 +29,7 @@ services:
       LC_ALL: C.UTF-8
     volumes:
       - ./script.sql:/init/script.sql:ro
+      - ./script_update_books.sql:/init/script_update_books.sql:ro
       - ./docker/init-db.sh:/init/init-db.sh:ro
     entrypoint: ["/bin/bash", "-c", "tr -d '\\r' < /init/init-db.sh | bash"]
     restart: "no"

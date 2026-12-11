@@ -37,7 +37,15 @@ done
 EXISTS=$("$SQLCMD" "${SQLCMD_OPTS[@]}" -S "${DB_HOST},${DB_PORT}" -U "${DB_USER}" -P "${DB_PASS}" -h -1 -W -Q "SET NOCOUNT ON; IF DB_ID(N'LibraryDB') IS NOT NULL AND OBJECT_ID(N'LibraryDB.dbo.USERS', N'U') IS NOT NULL SELECT 1 ELSE SELECT 0" | tr -d '[:space:]')
 
 if [ "$EXISTS" = "1" ]; then
-    echo "Database LibraryDB already initialized. Skipping script.sql."
+    echo "Database LibraryDB already exists."
+    HAS_IMAGE_COL=$("$SQLCMD" "${SQLCMD_OPTS[@]}" -S "${DB_HOST},${DB_PORT}" -U "${DB_USER}" -P "${DB_PASS}" -h -1 -W -Q "SET NOCOUNT ON; IF COL_LENGTH(N'LibraryDB.dbo.BOOK', N'ImageUrl') IS NOT NULL SELECT 1 ELSE SELECT 0" | tr -d '[:space:]')
+    if [ "$HAS_IMAGE_COL" != "1" ]; then
+        echo "Migrating LibraryDB (adding BOOK.ImageUrl and 48 sample books) from /init/script_update_books.sql..."
+        "$SQLCMD" "${SQLCMD_OPTS[@]}" -S "${DB_HOST},${DB_PORT}" -U "${DB_USER}" -P "${DB_PASS}" -b -i /init/script_update_books.sql
+        echo "Database LibraryDB migrated successfully."
+    else
+        echo "Schema is up to date. Skipping init scripts."
+    fi
 else
     echo "Initializing LibraryDB from /init/script.sql..."
     "$SQLCMD" "${SQLCMD_OPTS[@]}" -S "${DB_HOST},${DB_PORT}" -U "${DB_USER}" -P "${DB_PASS}" -b -i /init/script.sql
