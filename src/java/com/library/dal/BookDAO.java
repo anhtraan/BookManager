@@ -83,10 +83,20 @@ public class BookDAO {
         return null;
     }
 
-    public String insert(Book book) {
-        String sql = "INSERT INTO BOOK (CategoryID, Title, Author, Description) VALUES (?, ?, ?, ?)";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+  public String insert(Book book) {
+    String checkSql = "SELECT COUNT(*) FROM BOOK WHERE Title = ? AND Author = ?";
+    String sql = "INSERT INTO BOOK (CategoryID, Title, Author, Description) VALUES (?, ?, ?, ?)";
+    try (Connection conn = DBContext.getConnection()) {
+        try (PreparedStatement chk = conn.prepareStatement(checkSql)) {
+            chk.setNString(1, book.getTitle().trim());
+            chk.setNString(2, book.getAuthor().trim());
+            try (ResultSet rs = chk.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    return "Đầu sách này đã tồn tại!";
+                }
+            }
+        }
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, book.getCategoryId());
             ps.setNString(2, book.getTitle().trim());
             ps.setNString(3, book.getAuthor().trim());
@@ -97,10 +107,11 @@ public class BookDAO {
             }
             ps.executeUpdate();
             return null;
-        } catch (SQLException e) {
-            return "Lỗi thêm tựa sách: " + e.getMessage();
         }
+    } catch (SQLException e) {
+        return "Lỗi thêm tựa sách: " + e.getMessage();
     }
+}
 
     public String update(Book book) {
         String sql = "UPDATE BOOK SET CategoryID = ?, Title = ?, Author = ?, Description = ? WHERE BookID = ?";
