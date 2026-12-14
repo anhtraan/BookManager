@@ -53,7 +53,8 @@
                             <c:otherwise>
                                 <c:choose>
                                     <c:when test="${u.status == 'ACTIVE'}">
-                                        <form method="post" action="${pageContext.request.contextPath}/admin/users">
+                                        <form method="post" action="${pageContext.request.contextPath}/admin/users"
+                                              onsubmit="return confirm('Khóa tài khoản này?');">
                                             <input type="hidden" name="action" value="lock">
                                             <input type="hidden" name="userId" value="${u.userId}">
                                             <button type="submit" class="btn btn-sm btn-warning">Khóa</button>
@@ -74,9 +75,9 @@
                                     <input type="hidden" name="userId" value="${u.userId}">
                                     <button type="submit" class="btn btn-sm btn-danger"
                                             <c:if test="${u.totalBorrows > 0}">disabled title="Chỉ xóa được tài khoản chưa có phiếu mượn nào"</c:if>>
-                                        Xóa
-                                    </button>
-                                </form>
+                                                Xóa
+                                            </button>
+                                    </form>
                             </c:otherwise>
                         </c:choose>
                     </td>
