@@ -14,11 +14,11 @@
         </div>
         <div class="form-group">
             <label for="phoneNumber">Số điện thoại</label>
-            <input type="text" id="phoneNumber" name="phoneNumber" value="<c:out value='${phoneNumber}'/>" required placeholder="Ví dụ: 0987654321">
+           <input type="text" id="phoneNumber" name="phoneNumber" value="<c:out value='${phoneNumber}'/>" required pattern="[0-9]{9,15}" maxlength="15" title="Chỉ gồm chữ số, từ 9 đến 15 ký tự" placeholder="Ví dụ: 0987654321">
         </div>
         <div class="form-group">
             <label for="password">Mật khẩu</label>
-            <input type="password" id="password" name="password" required placeholder="Nhập mật khẩu">
+           <input type="password" id="password" name="password" required minlength="6" placeholder="Nhập mật khẩu">
         </div>
         <div class="form-group">
             <label for="confirmPassword">Nhập lại mật khẩu</label>
