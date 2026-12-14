@@ -39,7 +39,7 @@ public class AdminBorrowServlet extends HttpServlet {
         HttpSession session = req.getSession();
         String action = req.getParameter("action");
         String filter = req.getParameter("filter");
-        if (filter == null || filter.isEmpty()) {
+        if (!"due_soon".equals(filter) && !"overdue".equals(filter)) {
             filter = "all";
         }
 
@@ -74,4 +74,3 @@ public class AdminBorrowServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/borrows?filter=" + filter);
     }
 }
-
