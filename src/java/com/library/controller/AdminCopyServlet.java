@@ -61,6 +61,8 @@ public class AdminCopyServlet extends HttpServlet {
             String barcode = req.getParameter("barcode");
             if (barcode == null || barcode.trim().isEmpty()) {
                 session.setAttribute("flashError", "Vui lòng nhập mã vạch.");
+            } else if (barcode.trim().contains(" ")) {
+                session.setAttribute("flashError", "Mã vạch không được chứa khoảng trắng.");
             } else {
                 String err = copyDAO.insert(bookId, barcode);
                 if (err != null) {
@@ -86,4 +88,3 @@ public class AdminCopyServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/admin/copies?bookId=" + bookId);
     }
 }
-
