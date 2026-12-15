@@ -96,24 +96,37 @@ public class BookDAO {
     }
 
     /**
-     * Thêm một hoặc nhiều đầu sách mới kèm số lượng bản sao ban đầu vào kho.
+     * Thêm một hoặc nhiều đầu sách mới kèm số lượng bản sao ban đầu vào kho (chặn trùng Tên + Tác giả).
      */
     public String insertBooksWithCopies(List<Book> books, List<Integer> copyCounts) {
         if (books == null || books.isEmpty()) {
             return "Vui lòng nhập ít nhất 1 đầu sách.";
         }
+        String checkSql = "SELECT COUNT(*) FROM BOOK WHERE Title = ? AND Author = ?";
         String insertBookSql = "INSERT INTO BOOK (CategoryID, Title, Author, Description, ImageUrl) VALUES (?, ?, ?, ?, ?)";
 
         try (Connection conn = DBContext.getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement psBook = conn.prepareStatement(insertBookSql, Statement.RETURN_GENERATED_KEYS)) {
+            try (PreparedStatement chk = conn.prepareStatement(checkSql);
+                 PreparedStatement psBook = conn.prepareStatement(insertBookSql, Statement.RETURN_GENERATED_KEYS)) {
                 for (int idx = 0; idx < books.size(); idx++) {
                     Book book = books.get(idx);
                     int qty = (copyCounts != null && idx < copyCounts.size()) ? Math.max(0, copyCounts.get(idx)) : 0;
+                    String title = book.getTitle().trim();
+                    String author = book.getAuthor().trim();
+
+                    chk.setNString(1, title);
+                    chk.setNString(2, author);
+                    try (ResultSet rs = chk.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return "Đầu sách \"" + title + "\" của tác giả \"" + author + "\" đã tồn tại!";
+                        }
+                    }
 
                     psBook.setInt(1, book.getCategoryId());
-                    psBook.setNString(2, book.getTitle().trim());
-                    psBook.setNString(3, book.getAuthor().trim());
+                    psBook.setNString(2, title);
+                    psBook.setNString(3, author);
                     setNullableNString(psBook, 4, book.getDescription());
                     setNullableNString(psBook, 5, book.getImageUrl());
                     psBook.executeUpdate();

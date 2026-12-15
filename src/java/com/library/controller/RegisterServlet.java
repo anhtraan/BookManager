@@ -54,6 +54,11 @@ public class RegisterServlet extends HttpServlet {
             req.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(req, resp);
             return;
         }
+        if (fullName.trim().length() > 100) {
+            req.setAttribute("error", "Họ tên không được quá 100 ký tự.");
+            req.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(req, resp);
+            return;
+        }
 
         try {
             if (userDAO.existsByPhone(phone)) {
