@@ -112,6 +112,41 @@
             });
         };
     }
+    if (!window.pickerCoverPreviewReady
+            && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 769px)').matches) {
+        window.pickerCoverPreviewReady = true;
+        var preview = document.createElement('img');
+        preview.className = 'cover-preview-float';
+        preview.alt = '';
+        document.body.appendChild(preview);
+
+        document.addEventListener('mouseover', function (e) {
+            var img = e.target.closest && e.target.closest('.borrow-picker-table img.book-cover');
+            if (!img) {
+                return;
+            }
+            preview.src = img.src;
+            var r = img.getBoundingClientRect();
+            var w = 192, h = 280, gap = 12;
+            var left = r.right + gap;
+            if (left + w > window.innerWidth - 8) {
+                left = Math.max(8, r.left - gap - w);
+            }
+            var top = r.top + r.height / 2 - h / 2;
+            top = Math.min(Math.max(8, top), window.innerHeight - h - 8);
+            preview.style.left = left + 'px';
+            preview.style.top = top + 'px';
+            preview.style.display = 'block';
+        });
+        document.addEventListener('mouseout', function (e) {
+            if (e.target.closest && e.target.closest('.borrow-picker-table img.book-cover')) {
+                preview.style.display = 'none';
+            }
+        });
+        document.addEventListener('scroll', function () {
+            preview.style.display = 'none';
+        }, true);
+    }
     if (typeof window.updatePickerCount !== 'function') {
         window.updatePickerCount = function (tableId, countId) {
             var checked = document.getElementById(tableId).querySelectorAll('input[type="checkbox"][name="bookIds"]:checked').length;
