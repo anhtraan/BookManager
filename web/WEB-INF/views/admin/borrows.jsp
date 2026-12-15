@@ -15,22 +15,16 @@
         <input type="hidden" name="action" value="create">
         <input type="hidden" name="filter" value="${filter}">
 
-        <div class="form-inline" style="margin-bottom: 12px;">
-            <div class="form-group" style="flex: 1; min-width: 240px;">
-                <label for="readerSelect">Bạn đọc</label>
-                <select id="readerSelect" name="userId" required>
-                    <option value="">-- Chọn bạn đọc --</option>
-                    <c:forEach var="r" items="${readers}">
-                        <option value="${r.userId}" <c:if test="${r.activeBorrows >= 5}">disabled</c:if>>
-                            <c:out value="${r.fullName}"/> (<c:out value="${r.phoneNumber}"/>) - Đang giữ ${r.activeBorrows}/5
-                        </option>
-                    </c:forEach>
-                </select>
-            </div>
-            <div class="form-group" style="flex: 1; min-width: 220px;">
-                <label for="adminBookSearch">Tìm nhanh sách trong kho</label>
-                <input type="text" id="adminBookSearch" placeholder="Nhập tên sách hoặc tác giả..." oninput="filterAdminBooks()">
-            </div>
+        <div class="form-group" style="margin-bottom: 12px;">
+            <label for="readerSelect">Bạn đọc</label>
+            <select id="readerSelect" name="userId" required>
+                <option value="">-- Chọn bạn đọc --</option>
+                <c:forEach var="r" items="${readers}">
+                    <option value="${r.userId}" <c:if test="${r.activeBorrows >= 5}">disabled</c:if>>
+                        <c:out value="${r.fullName}"/> (<c:out value="${r.phoneNumber}"/>) - Đang giữ ${r.activeBorrows}/5
+                    </option>
+                </c:forEach>
+            </select>
         </div>
 
         <div class="borrow-mode-group">
@@ -44,43 +38,15 @@
             </label>
         </div>
 
-        <div class="borrow-book-list" id="adminBookList">
-            <c:forEach var="bk" items="${books}">
-                <label class="borrow-book-item <c:if test='${bk.outOfStock}'>disabled</c:if>"
-                       data-search="<c:out value='${bk.title} ${bk.author}'/>">
-                    <span class="borrow-book-main">
-                        <input type="checkbox" name="bookIds" value="${bk.bookId}" <c:if test="${bk.outOfStock}">disabled</c:if>>
-                        <span>
-                            <strong><c:out value="${bk.title}"/></strong>
-                            <span class="muted"> &mdash; <c:out value="${bk.author}"/></span>
-                        </span>
-                    </span>
-                    <span>
-                        <c:choose>
-                            <c:when test="${bk.remainingCopies > 0}">
-                                <span class="badge badge-green">Còn ${bk.remainingCopies} cuốn</span>
-                            </c:when>
-                            <c:otherwise>
-                                <span class="badge badge-red">Đã hết</span>
-                            </c:otherwise>
-                        </c:choose>
-                    </span>
-                </label>
-            </c:forEach>
-        </div>
+        <jsp:include page="/WEB-INF/views/common/book-picker.jsp">
+            <jsp:param name="pickerId" value="adminBookTable"/>
+            <jsp:param name="searchId" value="adminBookSearch"/>
+            <jsp:param name="countId" value="adminSelectedCount"/>
+            <jsp:param name="checkActive" value="false"/>
+        </jsp:include>
 
-        <button type="submit" class="btn btn-success">Tạo đơn mượn</button>
+        <button type="submit" class="btn btn-success" style="margin-top: 12px;">Tạo đơn mượn</button>
     </form>
-    <script>
-        function filterAdminBooks() {
-            var q = (document.getElementById('adminBookSearch').value || '').toLowerCase().trim();
-            var items = document.getElementById('adminBookList').querySelectorAll('.borrow-book-item');
-            items.forEach(function (el) {
-                var text = (el.getAttribute('data-search') || '').toLowerCase();
-                el.style.display = text.indexOf(q) !== -1 ? 'flex' : 'none';
-            });
-        }
-    </script>
 </div>
 
 <!-- A3: Duyệt yêu cầu mượn -->

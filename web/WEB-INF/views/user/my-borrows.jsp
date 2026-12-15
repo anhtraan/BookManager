@@ -41,51 +41,17 @@
         <c:otherwise>
             <form method="post" action="${pageContext.request.contextPath}/user/borrow">
                 <input type="hidden" name="from" value="borrows">
-                <div class="form-group">
-                    <label for="userBookSearch">Lọc nhanh sách trong kho (có thể chọn tối đa ${5 - activeQuota} cuốn)</label>
-                    <input type="text" id="userBookSearch" placeholder="Nhập tên sách hoặc tác giả..." oninput="filterBookList('userBookSearch', 'userBookList')">
-                </div>
-                <div class="borrow-book-list" id="userBookList">
-                    <c:forEach var="bk" items="${books}">
-                        <c:set var="alreadyActive" value="${activeBookIds != null && activeBookIds.contains(bk.bookId)}"/>
-                        <c:set var="disabledItem" value="${bk.outOfStock || alreadyActive}"/>
-                        <label class="borrow-book-item <c:if test='${disabledItem}'>disabled</c:if>"
-                               data-search="<c:out value='${bk.title} ${bk.author}'/>">
-                            <span class="borrow-book-main">
-                                <input type="checkbox" name="bookIds" value="${bk.bookId}" <c:if test="${disabledItem}">disabled</c:if>>
-                                <span>
-                                    <strong><c:out value="${bk.title}"/></strong>
-                                    <span class="muted"> &mdash; <c:out value="${bk.author}"/></span>
-                                </span>
-                            </span>
-                            <span>
-                                <c:choose>
-                                    <c:when test="${alreadyActive}">
-                                        <span class="badge badge-blue">Đang mượn / chờ</span>
-                                    </c:when>
-                                    <c:when test="${bk.remainingCopies > 0}">
-                                        <span class="badge badge-green">Còn ${bk.remainingCopies} cuốn</span>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <span class="badge badge-red">Đã hết</span>
-                                    </c:otherwise>
-                                </c:choose>
-                            </span>
-                        </label>
-                    </c:forEach>
-                </div>
-                <button type="submit" class="btn btn-success">Tạo đơn mượn</button>
+                <p class="muted" style="margin-bottom: 10px;">
+                    Bạn có thể chọn tối đa <strong>${5 - activeQuota}</strong> cuốn cho đơn mượn này.
+                </p>
+                <jsp:include page="/WEB-INF/views/common/book-picker.jsp">
+                    <jsp:param name="pickerId" value="userBookTable"/>
+                    <jsp:param name="searchId" value="userBookSearch"/>
+                    <jsp:param name="countId" value="userSelectedCount"/>
+                    <jsp:param name="checkActive" value="true"/>
+                </jsp:include>
+                <button type="submit" class="btn btn-success" style="margin-top: 12px;">Tạo đơn mượn</button>
             </form>
-            <script>
-                function filterBookList(inputId, listId) {
-                    var q = (document.getElementById(inputId).value || '').toLowerCase().trim();
-                    var items = document.getElementById(listId).querySelectorAll('.borrow-book-item');
-                    items.forEach(function (el) {
-                        var text = (el.getAttribute('data-search') || '').toLowerCase();
-                        el.style.display = text.indexOf(q) !== -1 ? 'flex' : 'none';
-                    });
-                }
-            </script>
         </c:otherwise>
     </c:choose>
 </div>
