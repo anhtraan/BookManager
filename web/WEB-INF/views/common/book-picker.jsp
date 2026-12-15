@@ -4,6 +4,7 @@
 <c:set var="searchId" value="${not empty param.searchId ? param.searchId : 'bookPickerSearch'}"/>
 <c:set var="countId" value="${not empty param.countId ? param.countId : 'bookPickerCount'}"/>
 <c:set var="checkActive" value="${param.checkActive == 'true'}"/>
+<c:set var="isAdminView" value="${sessionScope.currentUser != null && sessionScope.currentUser.role == 'ADMIN'}"/>
 
 <div class="borrow-picker-toolbar">
     <div class="form-group" style="flex: 1; min-width: 220px; margin-bottom: 0;">
@@ -25,7 +26,15 @@
                 <th>Tên sách</th>
                 <th>Tác giả</th>
                 <th>Thể loại</th>
-                <th style="width: 150px;">Kho sách</th>
+                <c:choose>
+                    <c:when test="${isAdminView}">
+                        <th style="width: 90px;">Số lượng</th>
+                        <th style="width: 90px;">Đã mượn</th>
+                    </c:when>
+                    <c:otherwise>
+                        <th style="width: 150px;">Kho sách</th>
+                    </c:otherwise>
+                </c:choose>
             </tr>
         </thead>
         <tbody>
@@ -33,7 +42,8 @@
                 <c:set var="alreadyActive" value="${checkActive && activeBookIds != null && activeBookIds.contains(bk.bookId)}"/>
                 <c:set var="disabledItem" value="${bk.outOfStock || alreadyActive}"/>
                 <tr class="picker-row <c:if test='${disabledItem}'>picker-row-disabled</c:if>"
-                    data-search="<c:out value='${bk.title} ${bk.author} ${bk.categoryName}'/>">
+                    data-search="<c:out value='${bk.title} ${bk.author} ${bk.categoryName}'/>"
+                    <c:if test="${isAdminView && bk.outOfStock && bk.availableCopies > 0}">title="Các cuốn còn trong kho đã được giữ cho ${bk.pendingCopies} phiếu chờ duyệt"</c:if>>
                     <td data-label="Chọn" style="text-align: center;">
                         <input type="checkbox" name="bookIds" value="${bk.bookId}"
                                onchange="updatePickerCount('${pickerId}', '${countId}')"
@@ -60,6 +70,11 @@
                     <td data-label="Thể loại">
                         <span class="badge badge-blue"><c:out value="${bk.categoryName}"/></span>
                     </td>
+                    <c:if test="${isAdminView}">
+                    <td data-label="Số lượng">${bk.availableCopies}</td>
+                    <td data-label="Đã mượn">${bk.borrowedCopies}</td>
+                    </c:if>
+                    <c:if test="${not isAdminView}">
                     <td data-label="Kho sách">
                         <c:choose>
                             <c:when test="${alreadyActive}">
@@ -79,6 +94,7 @@
                             </c:otherwise>
                         </c:choose>
                     </td>
+                    </c:if>
                 </tr>
             </c:forEach>
         </tbody>

@@ -66,7 +66,8 @@
                         <th>Số điện thoại</th>
                         <th>Tựa sách</th>
                         <th>Ngày gửi</th>
-                        <th>Cuốn rảnh</th>
+                        <th>Số lượng</th>
+                        <th>Đã mượn</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
@@ -78,16 +79,8 @@
                             <td data-label="Số điện thoại"><c:out value="${b.userPhone}"/></td>
                             <td data-label="Tựa sách"><c:out value="${b.bookTitle}"/></td>
                             <td data-label="Ngày gửi"><fmt:formatDate value="${b.requestDate}" pattern="dd/MM/yyyy"/></td>
-                            <td data-label="Cuốn rảnh">
-                                <c:choose>
-                                    <c:when test="${b.bookAvailableCopies > 0}">
-                                        <span class="badge badge-green">${b.bookAvailableCopies} rảnh</span>
-                                    </c:when>
-                                    <c:otherwise>
-                                        <span class="badge badge-red">0 rảnh</span>
-                                    </c:otherwise>
-                                </c:choose>
-                            </td>
+                            <td data-label="Số lượng">${b.bookAvailableCopies}</td>
+                            <td data-label="Đã mượn">${b.bookBorrowedCopies}</td>
                             <td class="actions-cell" data-label="Thao tác">
                                 <form method="post" action="${pageContext.request.contextPath}/admin/borrows">
                                     <input type="hidden" name="action" value="approve">

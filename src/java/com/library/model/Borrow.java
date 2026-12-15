@@ -23,6 +23,7 @@ public class Borrow {
     private String bookAuthor;
     private String barcode;
     private int bookAvailableCopies;
+    private int bookBorrowedCopies;
 
     public Borrow() {
     }
@@ -188,6 +189,14 @@ public class Borrow {
 
     public void setBookAvailableCopies(int bookAvailableCopies) {
         this.bookAvailableCopies = bookAvailableCopies;
+    }
+
+    public int getBookBorrowedCopies() {
+        return bookBorrowedCopies;
+    }
+
+    public void setBookBorrowedCopies(int bookBorrowedCopies) {
+        this.bookBorrowedCopies = bookBorrowedCopies;
     }
 }
 

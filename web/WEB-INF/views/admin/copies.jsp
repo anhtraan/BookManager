@@ -14,17 +14,9 @@
     <p class="muted">
         Tác giả: <strong><c:out value="${book.author}"/></strong> &bull;
         Thể loại: <strong><c:out value="${book.categoryName}"/></strong> &bull;
-        Tổng chưa mất: <strong>${book.totalCopies}</strong> &bull;
-        Kho sách:
-        <c:choose>
-            <c:when test="${book.remainingCopies > 0}">
-                <span class="badge badge-green">Còn ${book.remainingCopies} cuốn</span>
-            </c:when>
-            <c:otherwise>
-                <span class="badge badge-red">Đã hết</span>
-            </c:otherwise>
-        </c:choose>
-        &bull; Đã mất: <strong>${book.lostCopies}</strong>
+        Tổng số cuốn: <strong>${book.totalCopies}</strong> &bull;
+        Số lượng: <strong>${book.availableCopies}</strong> &bull;
+        Đã mượn: <strong>${book.borrowedCopies}</strong>
     </p>
 </div>
 

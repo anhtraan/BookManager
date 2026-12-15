@@ -14,6 +14,7 @@ public class Book {
     private int availableCopies; // Status = 'AVAILABLE'
     private int lostCopies;      // Status = 'LOST'
     private int pendingCopies;   // BORROW Status = 'PENDING'
+    private int borrowedCopies;  // Status = 'BORROWED'
 
     public Book() {
     }
@@ -101,6 +102,15 @@ public class Book {
 
     public void setLostCopies(int lostCopies) {
         this.lostCopies = lostCopies;
+    }
+
+    /** Số bản sao đang được độc giả mượn (Status = BORROWED). */
+    public int getBorrowedCopies() {
+        return borrowedCopies;
+    }
+
+    public void setBorrowedCopies(int borrowedCopies) {
+        this.borrowedCopies = borrowedCopies;
     }
 
     public int getPendingCopies() {

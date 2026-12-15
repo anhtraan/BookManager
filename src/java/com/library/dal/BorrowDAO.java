@@ -298,7 +298,8 @@ public class BorrowDAO {
                 + "br.RequestDate, br.BorrowDate, br.DueDate, br.ReturnDate, br.RenewCount, br.Status, "
                 + "u.FullName AS UserFullName, u.PhoneNumber AS UserPhone, "
                 + "b.Title AS BookTitle, b.Author AS BookAuthor, "
-                + "(SELECT COUNT(*) FROM BOOK_COPY c WHERE c.BookID = br.BookID AND c.Status = 'AVAILABLE') AS AvailableCopies "
+                + "(SELECT COUNT(*) FROM BOOK_COPY c WHERE c.BookID = br.BookID AND c.Status = 'AVAILABLE') AS AvailableCopies, "
+                + "(SELECT COUNT(*) FROM BOOK_COPY c WHERE c.BookID = br.BookID AND c.Status = 'BORROWED') AS BorrowedCopies "
                 + "FROM BORROW br "
                 + "JOIN USERS u ON br.UserID = u.UserID "
                 + "JOIN BOOK b ON br.BookID = b.BookID "
@@ -312,6 +313,7 @@ public class BorrowDAO {
                 br.setBookTitle(rs.getNString("BookTitle"));
                 br.setBookAuthor(rs.getNString("BookAuthor"));
                 br.setBookAvailableCopies(rs.getInt("AvailableCopies"));
+                br.setBookBorrowedCopies(rs.getInt("BorrowedCopies"));
                 list.add(br);
             }
         }

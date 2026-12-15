@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @WebServlet(name = "AdminBookServlet", urlPatterns = {"/admin/books"})
@@ -35,7 +36,9 @@ public class AdminBookServlet extends HttpServlet {
 
         try {
             req.setAttribute("categories", categoryDAO.findAll());
-            req.setAttribute("books", bookDAO.searchBooks(keyword, categoryId, true));
+            List<Book> books = bookDAO.searchBooks(keyword, categoryId, true);
+            books.sort(Comparator.comparingInt(Book::getBookId));
+            req.setAttribute("books", books);
             req.setAttribute("keyword", keyword);
             req.setAttribute("selectedCategoryId", categoryId);
 
@@ -98,7 +101,7 @@ public class AdminBookServlet extends HttpServlet {
                     }
                     if (qty < 0 || qty > 100) {
                         session.setAttribute("flashError",
-                                "Dòng sách #" + (i + 1) + ": Số lượng nhập kho phải từ 0 đến 100.");
+                                "Dòng sách #" + (i + 1) + ": Tổng số cuốn phải từ 0 đến 100.");
                         resp.sendRedirect(req.getContextPath() + "/admin/books");
                         return;
                     }
@@ -122,7 +125,7 @@ public class AdminBookServlet extends HttpServlet {
                             "Đã thêm " + newBooks.size() + " đầu sách mới (tổng " + totalCopiesAdded + " bản sao vào kho).");
                 }
             } catch (NumberFormatException e) {
-                session.setAttribute("flashError", "Dữ liệu số (Thể loại hoặc Số lượng) không hợp lệ.");
+                session.setAttribute("flashError", "Dữ liệu số (Thể loại hoặc Tổng số cuốn) không hợp lệ.");
             }
         } else if ("update".equals(action)) {
             String title = req.getParameter("title");
@@ -147,7 +150,10 @@ public class AdminBookServlet extends HttpServlet {
                 b.setDescription(description);
                 b.setImageUrl(req.getParameter("imageUrl"));
 
-                String err = bookDAO.update(b);
+                String qtyParam = req.getParameter("totalCopies");
+                String err = (qtyParam == null || qtyParam.trim().isEmpty())
+                        ? bookDAO.update(b)
+                        : bookDAO.updateWithQuantity(b, Integer.parseInt(qtyParam.trim()));
                 if (err != null) {
                     session.setAttribute("flashError", err);
                 } else {

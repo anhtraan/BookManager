@@ -19,6 +19,7 @@ public class BookDAO {
                 + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS TotalCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS AvailableCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies, "
+                + "ISNULL(SUM(CASE WHEN bc.Status = 'BORROWED' THEN 1 ELSE 0 END), 0) AS BorrowedCopies, "
                 + "ISNULL(MAX(pb.PendingCount), 0) AS PendingCopies "
                 + "FROM BOOK b "
                 + "JOIN CATEGORY c ON b.CategoryID = c.CategoryID "
@@ -71,6 +72,7 @@ public class BookDAO {
                 + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS TotalCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS AvailableCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies, "
+                + "ISNULL(SUM(CASE WHEN bc.Status = 'BORROWED' THEN 1 ELSE 0 END), 0) AS BorrowedCopies, "
                 + "ISNULL(MAX(pb.PendingCount), 0) AS PendingCopies "
                 + "FROM BOOK b "
                 + "JOIN CATEGORY c ON b.CategoryID = c.CategoryID "
@@ -170,6 +172,81 @@ public class BookDAO {
         }
     }
 
+    /**
+     * Cập nhật thông tin đầu sách và điều chỉnh số lượng bản sao (không tính bản đã mất) về {@code newTotal}.
+     * Tăng: tự thêm bản sao AVAILABLE. Giảm: chỉ xóa bản AVAILABLE chưa có lịch sử mượn.
+     */
+    public String updateWithQuantity(Book book, int newTotal) {
+        if (newTotal < 0 || newTotal > 500) {
+            return "Tổng số cuốn phải từ 0 đến 500.";
+        }
+        String updateSql = "UPDATE BOOK SET CategoryID = ?, Title = ?, Author = ?, Description = ?, ImageUrl = ? WHERE BookID = ?";
+        String countSql = "SELECT COUNT(*) AS AllCopies, "
+                + "ISNULL(SUM(CASE WHEN Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS ActiveCopies "
+                + "FROM BOOK_COPY WHERE BookID = ?";
+        String deleteSql = "DELETE FROM BOOK_COPY WHERE CopyID IN ("
+                + "SELECT TOP (?) bc.CopyID FROM BOOK_COPY bc "
+                + "WHERE bc.BookID = ? AND bc.Status = 'AVAILABLE' "
+                + "AND NOT EXISTS (SELECT 1 FROM BORROW br WHERE br.CopyID = bc.CopyID) "
+                + "ORDER BY bc.CopyID DESC)";
+
+        try (Connection conn = DBContext.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+                    ps.setInt(1, book.getCategoryId());
+                    ps.setNString(2, book.getTitle().trim());
+                    ps.setNString(3, book.getAuthor().trim());
+                    setNullableNString(ps, 4, book.getDescription());
+                    setNullableNString(ps, 5, book.getImageUrl());
+                    ps.setInt(6, book.getBookId());
+                    if (ps.executeUpdate() == 0) {
+                        conn.rollback();
+                        return "Không tìm thấy tựa sách!";
+                    }
+                }
+
+                int allCopies = 0;
+                int activeCopies = 0;
+                try (PreparedStatement ps = conn.prepareStatement(countSql)) {
+                    ps.setInt(1, book.getBookId());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            allCopies = rs.getInt("AllCopies");
+                            activeCopies = rs.getInt("ActiveCopies");
+                        }
+                    }
+                }
+
+                int diff = newTotal - activeCopies;
+                if (diff > 0) {
+                    BookCopyDAO.insertBatchInTransaction(conn, book.getBookId(), diff, allCopies + 1);
+                } else if (diff < 0) {
+                    int toRemove = -diff;
+                    int removed;
+                    try (PreparedStatement ps = conn.prepareStatement(deleteSql)) {
+                        ps.setInt(1, toRemove);
+                        ps.setInt(2, book.getBookId());
+                        removed = ps.executeUpdate();
+                    }
+                    if (removed < toRemove) {
+                        conn.rollback();
+                        return "Không thể giảm xuống " + newTotal + " cuốn: chỉ còn " + removed
+                                + " cuốn đang trong kho và chưa từng được mượn để xóa.";
+                    }
+                }
+
+                conn.commit();
+                return null;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            return "Lỗi cập nhật tựa sách: " + e.getMessage();
+        }
+    }
+
     public String delete(int bookId) {
         String sql = "DELETE FROM BOOK WHERE BookID = ?";
         try (Connection conn = DBContext.getConnection();
@@ -205,6 +282,7 @@ public class BookDAO {
         b.setTotalCopies(rs.getInt("TotalCopies"));
         b.setAvailableCopies(rs.getInt("AvailableCopies"));
         b.setLostCopies(rs.getInt("LostCopies"));
+        b.setBorrowedCopies(rs.getInt("BorrowedCopies"));
         b.setPendingCopies(rs.getInt("PendingCopies"));
         return b;
     }

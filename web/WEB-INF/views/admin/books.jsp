@@ -35,6 +35,14 @@
                             </c:forEach>
                         </select>
                     </div>
+                    <div class="form-group" style="width: 150px;">
+                        <label for="totalCopies">Tổng số cuốn</label>
+                        <input type="number" id="totalCopies" name="totalCopies" min="0" max="500" required value="${editBook.totalCopies}">
+                    </div>
+                </div>
+                <div class="stock-note" style="margin-bottom: 12px;">
+                    Tổng số cuốn: ${editBook.totalCopies} = Số lượng ${editBook.availableCopies} + Đã mượn ${editBook.borrowedCopies}.
+                    Tăng tổng số cuốn sẽ thêm cuốn mới vào kho; giảm chỉ xóa được các cuốn đang trong kho và chưa từng được mượn.
                 </div>
 
                 <div class="form-group">
@@ -86,7 +94,7 @@
                                 </select>
                             </div>
                             <div class="form-group" style="width: 130px;">
-                                <label>Số lượng nhập kho</label>
+                                <label>Tổng số cuốn</label>
                                 <input type="number" name="initialCopies" min="0" max="100" value="1" required>
                             </div>
                         </div>
@@ -168,9 +176,8 @@
                 <th>Tên sách</th>
                 <th>Tác giả</th>
                 <th>Thể loại</th>
-                <th>Chưa mất</th>
-                <th>Kho sách (Còn lại)</th>
-                <th>Đã mất</th>
+                <th>Số lượng</th>
+                <th>Đã mượn</th>
                 <th>Thao tác</th>
             </tr>
         </thead>
@@ -199,21 +206,8 @@
                     </td>
                     <td data-label="Tác giả"><c:out value="${b.author}"/></td>
                     <td data-label="Thể loại"><span class="badge badge-blue"><c:out value="${b.categoryName}"/></span></td>
-                    <td data-label="Chưa mất">${b.totalCopies}</td>
-                    <td data-label="Kho sách (Còn lại)">
-                        <c:choose>
-                            <c:when test="${b.remainingCopies > 0}">
-                                <span class="badge badge-green">Còn ${b.remainingCopies} cuốn</span>
-                            </c:when>
-                            <c:otherwise>
-                                <span class="badge badge-red">Đã hết</span>
-                            </c:otherwise>
-                        </c:choose>
-                        <c:if test="${b.pendingCopies > 0}">
-                            <div class="stock-note">(${b.pendingCopies} chờ duyệt)</div>
-                        </c:if>
-                    </td>
-                    <td data-label="Đã mất"><span class="badge badge-gray">${b.lostCopies}</span></td>
+                    <td data-label="Số lượng">${b.availableCopies}</td>
+                    <td data-label="Đã mượn">${b.borrowedCopies}</td>
                     <td class="actions-cell" data-label="Thao tác">
                         <a href="${pageContext.request.contextPath}/admin/copies?bookId=${b.bookId}" class="btn btn-sm btn-primary">Quản lý bản sao</a>
                         <a href="${pageContext.request.contextPath}/admin/books?editId=${b.bookId}" class="btn btn-sm btn-warning">Sửa</a>
