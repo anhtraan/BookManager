@@ -29,7 +29,9 @@ public class AuthFilter implements Filter {
         resp.setCharacterEncoding("UTF-8");
 
         String ctx = req.getContextPath();
-        String uri = req.getRequestURI().substring(ctx.length());
+        String rawUri = req.getRequestURI().substring(ctx.length());
+        String uri = rawUri.replaceAll(";[^/]*", "").replaceAll("/+", "/");
+        String servletPath = req.getServletPath();
 
         // Bỏ qua tài nguyên tĩnh
         if (uri.startsWith("/css/") || uri.startsWith("/js/") || uri.startsWith("/images/")) {
@@ -37,7 +39,7 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        // Chống cache trình duyệt sau khi đăng xuất
+        // Chống cache trình duyệt cho các trang động
         resp.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
         resp.setHeader("Pragma", "no-cache");
         resp.setDateHeader("Expires", 0);
@@ -62,21 +64,10 @@ public class AuthFilter implements Filter {
             }
         }
 
-        boolean isAdminRoute = uri.equals("/admin") || uri.startsWith("/admin/");
-        boolean isUserRoute = uri.equals("/user") || uri.startsWith("/user/");
-        boolean isPublicAuthRoute = uri.equals("/login") || uri.equals("/register") || uri.equals("/logout");
-        boolean isDefaultRoute = uri.isEmpty() || uri.equals("/") || uri.equals("/index.jsp");
-
-        if (isDefaultRoute) {
-            if (currentUser == null) {
-                resp.sendRedirect(ctx + "/login");
-            } else if ("ADMIN".equals(currentUser.getRole())) {
-                resp.sendRedirect(ctx + "/admin/borrows");
-            } else {
-                resp.sendRedirect(ctx + "/user/borrows");
-            }
-            return;
-        }
+        boolean isAdminRoute = uri.equals("/admin") || uri.startsWith("/admin/")
+                || "/admin".equals(servletPath) || (servletPath != null && servletPath.startsWith("/admin/"));
+        boolean isUserRoute = uri.equals("/user") || uri.startsWith("/user/")
+                || "/user".equals(servletPath) || (servletPath != null && servletPath.startsWith("/user/"));
 
         if (isAdminRoute) {
             if (currentUser == null) {
@@ -112,17 +103,8 @@ public class AuthFilter implements Filter {
                 resp.sendRedirect(ctx + "/user/borrows");
                 return;
             }
-        } else if (isPublicAuthRoute) {
-            if (uri.equals("/register") && currentUser != null) {
-                resp.sendRedirect(ctx + "/books");
-                return;
-            }
-        } else if (currentUser == null) {
-            // Chưa đăng nhập không thể truy cập trực tiếp các trang như /books, /home,...
-            HttpSession s = req.getSession(true);
-            savePendingRedirect(req, s, uri);
-            s.setAttribute("flashError", "Vui lòng đăng nhập để tiếp tục.");
-            resp.sendRedirect(ctx + "/login");
+        } else if (uri.equals("/register") && currentUser != null) {
+            resp.sendRedirect(ctx + "/books");
             return;
         }
 
