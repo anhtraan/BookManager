@@ -5,7 +5,18 @@
     <jsp:param name="pageTitle" value="Danh mục sách - Thư viện"/>
 </jsp:include>
 
-<h1 class="page-title">Danh mục &amp; Tìm kiếm sách</h1>
+<div class="page-header-row">
+    <h1 class="page-title">Kho sách &amp; Tìm kiếm sách</h1>
+    <div class="actions-cell">
+        <c:if test="${sessionScope.currentUser != null && sessionScope.currentUser.role == 'USER'}">
+            <a href="${pageContext.request.contextPath}/user/borrows#create-borrow" class="btn btn-success">+ Tạo đơn mượn</a>
+        </c:if>
+        <c:if test="${sessionScope.currentUser != null && sessionScope.currentUser.role == 'ADMIN'}">
+            <a href="${pageContext.request.contextPath}/admin/books" class="btn btn-primary">+ Thêm sách mới</a>
+            <a href="${pageContext.request.contextPath}/admin/borrows" class="btn btn-success">+ Tạo đơn mượn</a>
+        </c:if>
+    </div>
+</div>
 
 <div class="card">
     <form class="form-inline" method="get" action="${pageContext.request.contextPath}/books">
@@ -43,7 +54,8 @@
             <p class="muted">Không tìm thấy tựa sách nào phù hợp.</p>
         </c:when>
         <c:otherwise>
-            <table>
+            <div class="table-responsive">
+            <table class="responsive-table">
                 <thead>
                     <tr>
                         <th>Tên sách</th>
@@ -51,14 +63,14 @@
                         <th>Thể loại</th>
                         <th>Mô tả</th>
                         <th>Số lượng</th>
-                        <th>Còn rảnh</th>
+                        <th>Kho sách (Còn lại)</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
                     <c:forEach var="b" items="${books}">
                         <tr>
-                            <td class="book-title-cell">
+                            <td class="book-title-cell" data-label="Tên sách">
                               <div class="book-info">
                                 <c:choose>
                                     <c:when test="${not empty b.imageUrl}">
@@ -73,9 +85,9 @@
                                 <strong><c:out value="${b.title}"/></strong>
                               </div>
                             </td>
-                            <td><c:out value="${b.author}"/></td>
-                            <td><span class="badge badge-blue"><c:out value="${b.categoryName}"/></span></td>
-                            <td>
+                            <td data-label="Tác giả"><c:out value="${b.author}"/></td>
+                            <td data-label="Thể loại"><span class="badge badge-blue"><c:out value="${b.categoryName}"/></span></td>
+                            <td class="cell-stack" data-label="Mô tả">
                                 <c:choose>
                                     <c:when test="${not empty b.description}">
                                         <c:out value="${b.description}"/>
@@ -83,30 +95,50 @@
                                     <c:otherwise><span class="muted">Không có mô tả</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td>${b.totalCopies}</td>
-                            <td>
+                            <td data-label="Số lượng">${b.totalCopies}</td>
+                            <td data-label="Kho sách (Còn lại)">
                                 <c:choose>
-                                    <c:when test="${b.availableCopies > 0}">
-                                        <span class="badge badge-green">${b.availableCopies} cuốn rảnh</span>
+                                    <c:when test="${b.remainingCopies > 0}">
+                                        <span class="badge badge-green">Còn ${b.remainingCopies} cuốn</span>
                                     </c:when>
                                     <c:otherwise>
-                                        <span class="badge badge-red">Hết sách rảnh</span>
+                                        <span class="badge badge-red">Đã hết</span>
                                     </c:otherwise>
                                 </c:choose>
+                                <c:if test="${b.pendingCopies > 0}">
+                                    <div class="stock-note">(${b.pendingCopies} đang chờ duyệt)</div>
+                                </c:if>
                             </td>
-                            <td>
+                            <td class="cell-actions" data-label="Thao tác">
                                 <c:choose>
                                     <c:when test="${sessionScope.currentUser == null}">
-                                        <a href="${pageContext.request.contextPath}/login" class="btn btn-sm btn-primary">Đăng nhập để mượn</a>
+                                        <c:choose>
+                                            <c:when test="${b.outOfStock}">
+                                                <button type="button" class="btn btn-sm btn-secondary" disabled>Đã hết</button>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <a href="${pageContext.request.contextPath}/login" class="btn btn-sm btn-primary">Đăng nhập để mượn</a>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </c:when>
                                     <c:when test="${sessionScope.currentUser.role == 'USER'}">
-                                        <form method="post" action="${pageContext.request.contextPath}/user/borrow" style="display:inline;">
-                                            <input type="hidden" name="bookId" value="${b.bookId}">
-                                            <button type="submit" class="btn btn-sm btn-success"
-                                                    <c:if test="${activeQuota >= 5}">disabled title="Đã đạt tối đa 5 cuốn"</c:if>>
-                                                Đăng ký mượn
-                                            </button>
-                                        </form>
+                                        <c:choose>
+                                            <c:when test="${activeBookIds != null && activeBookIds.contains(b.bookId)}">
+                                                <button type="button" class="btn btn-sm btn-secondary" disabled>Đang mượn / chờ</button>
+                                            </c:when>
+                                            <c:when test="${b.outOfStock}">
+                                                <button type="button" class="btn btn-sm btn-secondary" disabled>Đã hết</button>
+                                            </c:when>
+                                            <c:when test="${activeQuota >= 5}">
+                                                <button type="button" class="btn btn-sm btn-secondary" disabled title="Đã đạt tối đa 5 cuốn">Đủ hạn mức (5)</button>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <form method="post" action="${pageContext.request.contextPath}/user/borrow" style="display:inline;">
+                                                    <input type="hidden" name="bookId" value="${b.bookId}">
+                                                    <button type="submit" class="btn btn-sm btn-success">Đăng ký mượn</button>
+                                                </form>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </c:when>
                                     <c:otherwise>
                                         <a href="${pageContext.request.contextPath}/admin/copies?bookId=${b.bookId}" class="btn btn-sm btn-secondary">Xem bản sao</a>
@@ -117,6 +149,7 @@
                     </c:forEach>
                 </tbody>
             </table>
+            </div>
         </c:otherwise>
     </c:choose>
 </div>

@@ -14,7 +14,6 @@
     </session-config>
 
     <welcome-file-list>
-        <welcome-file>books</welcome-file>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
 

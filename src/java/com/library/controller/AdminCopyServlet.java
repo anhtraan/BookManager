@@ -69,6 +69,18 @@ public class AdminCopyServlet extends HttpServlet {
                     session.setAttribute("flashSuccess", "Đã thêm bản sao mới.");
                 }
             }
+        } else if ("addBatch".equals(action)) {
+            try {
+                int quantity = Integer.parseInt(req.getParameter("quantity"));
+                String err = copyDAO.insertBatch(bookId, quantity);
+                if (err != null) {
+                    session.setAttribute("flashError", err);
+                } else {
+                    session.setAttribute("flashSuccess", "Đã thêm nhanh " + quantity + " bản sao vào kho.");
+                }
+            } catch (NumberFormatException e) {
+                session.setAttribute("flashError", "Số lượng bản sao không hợp lệ.");
+            }
         } else if ("delete".equals(action)) {
             try {
                 int copyId = Integer.parseInt(req.getParameter("copyId"));

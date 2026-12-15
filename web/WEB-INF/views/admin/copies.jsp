@@ -15,18 +15,35 @@
         Tác giả: <strong><c:out value="${book.author}"/></strong> &bull;
         Thể loại: <strong><c:out value="${book.categoryName}"/></strong> &bull;
         Tổng chưa mất: <strong>${book.totalCopies}</strong> &bull;
-        Còn rảnh: <strong>${book.availableCopies}</strong> &bull;
-        Đã mất: <strong>${book.lostCopies}</strong>
+        Kho sách:
+        <c:choose>
+            <c:when test="${book.remainingCopies > 0}">
+                <span class="badge badge-green">Còn ${book.remainingCopies} cuốn</span>
+            </c:when>
+            <c:otherwise>
+                <span class="badge badge-red">Đã hết</span>
+            </c:otherwise>
+        </c:choose>
+        &bull; Đã mất: <strong>${book.lostCopies}</strong>
     </p>
 </div>
 
 <div class="card">
-    <h3>Thêm bản sao mới</h3>
+    <h3>Thêm bản sao mới vào kho</h3>
+    <form class="form-inline" method="post" action="${pageContext.request.contextPath}/admin/copies" style="margin-bottom: 12px;">
+        <input type="hidden" name="action" value="addBatch">
+        <input type="hidden" name="bookId" value="${book.bookId}">
+        <div class="form-group" style="width: 200px;">
+            <label for="quantity">Thêm nhanh nhiều cuốn</label>
+            <input type="number" id="quantity" name="quantity" min="1" max="100" value="1" required>
+        </div>
+        <button type="submit" class="btn btn-success">Thêm nhanh (tự sinh mã)</button>
+    </form>
     <form class="form-inline" method="post" action="${pageContext.request.contextPath}/admin/copies">
         <input type="hidden" name="action" value="add">
         <input type="hidden" name="bookId" value="${book.bookId}">
         <div class="form-group" style="min-width: 240px;">
-            <label for="barcode">Mã vạch (không trùng)</label>
+            <label for="barcode">Hoặc nhập mã vạch thủ công</label>
             <input type="text" id="barcode" name="barcode" required placeholder="Ví dụ: BK001-04">
         </div>
         <button type="submit" class="btn btn-primary">Thêm bản sao</button>
@@ -40,7 +57,8 @@
             <p class="muted">Chưa có bản sao vật lý nào cho đầu sách này.</p>
         </c:when>
         <c:otherwise>
-            <table>
+            <div class="table-responsive">
+            <table class="responsive-table">
                 <thead>
                     <tr>
                         <th>Copy ID</th>
@@ -52,16 +70,16 @@
                 <tbody>
                     <c:forEach var="cp" items="${copies}">
                         <tr>
-                            <td>#${cp.copyId}</td>
-                            <td><code><c:out value="${cp.barcode}"/></code></td>
-                            <td>
+                            <td data-label="Copy ID">#${cp.copyId}</td>
+                            <td data-label="Mã vạch"><code><c:out value="${cp.barcode}"/></code></td>
+                            <td data-label="Trạng thái">
                                 <c:choose>
                                     <c:when test="${cp.status == 'AVAILABLE'}"><span class="badge badge-green">Rảnh (AVAILABLE)</span></c:when>
                                     <c:when test="${cp.status == 'BORROWED'}"><span class="badge badge-yellow">Đang mượn (BORROWED)</span></c:when>
                                     <c:when test="${cp.status == 'LOST'}"><span class="badge badge-red">Đã mất (LOST)</span></c:when>
                                 </c:choose>
                             </td>
-                            <td>
+                            <td class="cell-actions" data-label="Thao tác">
                                 <c:choose>
                                     <c:when test="${cp.status == 'AVAILABLE'}">
                                         <form method="post" action="${pageContext.request.contextPath}/admin/copies"
@@ -81,6 +99,7 @@
                     </c:forEach>
                 </tbody>
             </table>
+            </div>
         </c:otherwise>
     </c:choose>
 </div>

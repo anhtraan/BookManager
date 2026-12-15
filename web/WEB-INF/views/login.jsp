@@ -10,11 +10,11 @@
     <form method="post" action="${pageContext.request.contextPath}/login">
         <div class="form-group">
             <label for="phoneNumber">Số điện thoại</label>
-            <input type="text" id="phoneNumber" name="phoneNumber" value="<c:out value='${phoneNumber}'/>" required placeholder="Nhập số điện thoại...">
+            <input type="text" id="phoneNumber" name="phoneNumber" inputmode="tel" autocomplete="tel" value="<c:out value='${phoneNumber}'/>" required placeholder="Nhập số điện thoại...">
         </div>
         <div class="form-group">
             <label for="password">Mật khẩu</label>
-            <input type="password" id="password" name="password" required placeholder="Nhập mật khẩu...">
+            <input type="password" id="password" name="password" autocomplete="current-password" required placeholder="Nhập mật khẩu...">
         </div>
         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Đăng nhập</button>
     </form>

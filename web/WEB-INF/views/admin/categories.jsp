@@ -43,7 +43,8 @@
 
 <div class="card">
     <h2>Danh sách thể loại (${categories.size()})</h2>
-    <table>
+    <div class="table-responsive">
+    <table class="responsive-table">
         <thead>
             <tr>
                 <th>ID</th>
@@ -55,10 +56,10 @@
         <tbody>
             <c:forEach var="c" items="${categories}">
                 <tr>
-                    <td>#${c.categoryId}</td>
-                    <td><strong><c:out value="${c.categoryName}"/></strong></td>
-                    <td>${c.bookCount}</td>
-                    <td class="actions-cell">
+                    <td data-label="ID">#${c.categoryId}</td>
+                    <td data-label="Tên thể loại"><strong><c:out value="${c.categoryName}"/></strong></td>
+                    <td data-label="Số đầu sách">${c.bookCount}</td>
+                    <td class="actions-cell" data-label="Thao tác">
                         <a href="${pageContext.request.contextPath}/admin/categories?editId=${c.categoryId}" class="btn btn-sm btn-warning">Sửa</a>
                         <form method="post" action="${pageContext.request.contextPath}/admin/categories"
                               onsubmit="return confirm('Xóa thể loại này?');">
@@ -74,6 +75,7 @@
             </c:forEach>
         </tbody>
     </table>
+    </div>
 </div>
 
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

@@ -10,7 +10,8 @@
 
 <div class="card">
     <h2>Danh sách tài khoản (${users.size()})</h2>
-    <table>
+    <div class="table-responsive">
+    <table class="responsive-table">
         <thead>
             <tr>
                 <th>ID</th>
@@ -27,25 +28,25 @@
         <tbody>
             <c:forEach var="u" items="${users}">
                 <tr>
-                    <td>#${u.userId}</td>
-                    <td><strong><c:out value="${u.fullName}"/></strong></td>
-                    <td><c:out value="${u.phoneNumber}"/></td>
-                    <td>
+                    <td data-label="ID">#${u.userId}</td>
+                    <td data-label="Họ tên"><strong><c:out value="${u.fullName}"/></strong></td>
+                    <td data-label="Số điện thoại"><c:out value="${u.phoneNumber}"/></td>
+                    <td data-label="Vai trò">
                         <c:choose>
                             <c:when test="${u.role == 'ADMIN'}"><span class="badge badge-blue">ADMIN</span></c:when>
                             <c:otherwise><span class="badge badge-gray">USER</span></c:otherwise>
                         </c:choose>
                     </td>
-                    <td>
+                    <td data-label="Trạng thái">
                         <c:choose>
                             <c:when test="${u.status == 'ACTIVE'}"><span class="badge badge-green">ACTIVE</span></c:when>
                             <c:otherwise><span class="badge badge-red">LOCKED</span></c:otherwise>
                         </c:choose>
                     </td>
-                    <td>${u.activeBorrows}</td>
-                    <td>${u.totalBorrows}</td>
-                    <td><fmt:formatDate value="${u.createdAt}" pattern="dd/MM/yyyy"/></td>
-                    <td class="actions-cell">
+                    <td data-label="Đang mượn / chờ">${u.activeBorrows}</td>
+                    <td data-label="Tổng phiếu mượn">${u.totalBorrows}</td>
+                    <td data-label="Ngày tạo"><fmt:formatDate value="${u.createdAt}" pattern="dd/MM/yyyy"/></td>
+                    <td class="actions-cell" data-label="Thao tác">
                         <c:choose>
                             <c:when test="${u.userId == sessionScope.currentUser.userId}">
                                 <span class="muted">(Tài khoản hiện tại)</span>
@@ -84,6 +85,7 @@
             </c:forEach>
         </tbody>
     </table>
+    </div>
 </div>
 
 <jsp:include page="/WEB-INF/views/common/footer.jsp"/>

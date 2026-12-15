@@ -58,17 +58,32 @@ public class LoginServlet extends HttpServlet {
             }
 
             HttpSession session = req.getSession(true);
+            String pending = (String) session.getAttribute("pendingRedirect");
+            session.removeAttribute("pendingRedirect");
             session.setAttribute("currentUser", user);
 
-            if ("ADMIN".equals(user.getRole())) {
-                resp.sendRedirect(req.getContextPath() + "/admin/borrows");
+            String ctx = req.getContextPath();
+            if (isAllowedRedirect(pending, user.getRole())) {
+                resp.sendRedirect(ctx + pending);
+            } else if ("ADMIN".equals(user.getRole())) {
+                resp.sendRedirect(ctx + "/admin/borrows");
             } else {
-                resp.sendRedirect(req.getContextPath() + "/user/borrows");
+                resp.sendRedirect(ctx + "/user/borrows");
             }
         } catch (SQLException e) {
             req.setAttribute("error", "Lỗi hệ thống: " + e.getMessage());
             req.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(req, resp);
         }
+    }
+
+    private boolean isAllowedRedirect(String path, String role) {
+        if (path == null || !path.startsWith("/") || path.startsWith("//")) {
+            return false;
+        }
+        if ("ADMIN".equals(role)) {
+            return !path.equals("/user") && !path.startsWith("/user/");
+        }
+        return !path.equals("/admin") && !path.startsWith("/admin/");
     }
 }
 

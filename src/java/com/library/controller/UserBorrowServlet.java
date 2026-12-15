@@ -1,5 +1,6 @@
 package com.library.controller;
 
+import com.library.dal.BookDAO;
 import com.library.dal.BorrowDAO;
 import com.library.model.Borrow;
 import com.library.model.User;
@@ -12,12 +13,15 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @WebServlet(name = "UserBorrowServlet", urlPatterns = {"/user/borrows", "/user/borrow", "/user/cancel", "/user/renew"})
 public class UserBorrowServlet extends HttpServlet {
 
     private final BorrowDAO borrowDAO = new BorrowDAO();
+    private final BookDAO bookDAO = new BookDAO();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -61,6 +65,8 @@ public class UserBorrowServlet extends HttpServlet {
             req.setAttribute("overdueCount", overdueCount);
             req.setAttribute("dueTodayCount", dueTodayCount);
             req.setAttribute("dueSoonCount", dueSoonCount);
+            req.setAttribute("books", bookDAO.searchBooks(null, null, false));
+            req.setAttribute("activeBookIds", borrowDAO.findActiveBookIdsByUser(user.getUserId()));
         } catch (SQLException e) {
             req.setAttribute("error", "Lỗi tải danh sách mượn: " + e.getMessage());
         }
@@ -77,18 +83,41 @@ public class UserBorrowServlet extends HttpServlet {
         String ctx = req.getContextPath();
 
         if ("/user/borrow".equals(path)) {
+            String target = "borrows".equals(req.getParameter("from")) ? "/user/borrows" : "/books";
             try {
-                int bookId = Integer.parseInt(req.getParameter("bookId"));
-                String err = borrowDAO.requestBorrow(user.getUserId(), bookId);
-                if (err != null) {
-                    session.setAttribute("flashError", err);
+                Set<Integer> selected = new LinkedHashSet<>();
+                String[] multiParams = req.getParameterValues("bookIds");
+                if (multiParams != null) {
+                    for (String p : multiParams) {
+                        if (p != null && !p.trim().isEmpty()) {
+                            selected.add(Integer.parseInt(p.trim()));
+                        }
+                    }
+                }
+                String singleParam = req.getParameter("bookId");
+                if (singleParam != null && !singleParam.trim().isEmpty()) {
+                    selected.add(Integer.parseInt(singleParam.trim()));
+                }
+
+                if (selected.isEmpty()) {
+                    session.setAttribute("flashError", "Vui lòng chọn ít nhất 1 cuốn sách để tạo đơn mượn.");
                 } else {
-                    session.setAttribute("flashSuccess", "Đã gửi yêu cầu mượn sách! Vui lòng chờ thủ thư duyệt.");
+                    List<Integer> bookIds = new ArrayList<>(selected);
+                    String err = borrowDAO.requestBorrowMultiple(user.getUserId(), bookIds);
+                    if (err != null) {
+                        session.setAttribute("flashError", err);
+                    } else if (bookIds.size() > 1) {
+                        session.setAttribute("flashSuccess",
+                                "Đã tạo đơn mượn " + bookIds.size() + " cuốn sách! Vui lòng chờ thủ thư duyệt.");
+                    } else {
+                        session.setAttribute("flashSuccess",
+                                "Đã gửi yêu cầu mượn sách! Vui lòng chờ thủ thư duyệt.");
+                    }
                 }
             } catch (NumberFormatException e) {
                 session.setAttribute("flashError", "Mã sách không hợp lệ.");
             }
-            resp.sendRedirect(ctx + "/books");
+            resp.sendRedirect(ctx + target);
             return;
         }
 

@@ -11,9 +11,19 @@
 <body>
 <nav class="navbar">
     <div class="navbar-inner">
-        <a class="brand" href="${pageContext.request.contextPath}/books">Thư Viện Sách</a>
-        <div class="nav-links">
-            <a href="${pageContext.request.contextPath}/books">Tìm kiếm sách</a>
+        <div class="navbar-top">
+            <a class="brand" href="${pageContext.request.contextPath}/${sessionScope.currentUser != null ? 'books' : 'login'}">Thư Viện Sách</a>
+            <button type="button" class="nav-toggle" id="navToggle"
+                    aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="navLinks">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+        <div class="nav-links" id="navLinks">
+            <c:if test="${sessionScope.currentUser != null}">
+                <a href="${pageContext.request.contextPath}/books">Tìm kiếm sách</a>
+            </c:if>
 
             <c:if test="${sessionScope.currentUser != null && sessionScope.currentUser.role == 'USER'}">
                 <a href="${pageContext.request.contextPath}/user/borrows">Sách của tôi</a>

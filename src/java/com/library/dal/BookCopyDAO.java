@@ -46,6 +46,70 @@ public class BookCopyDAO {
         }
     }
 
+    /**
+     * Thêm nhanh nhiều bản sao mới vào kho cho một đầu sách (tự sinh mã vạch).
+     */
+    public String insertBatch(int bookId, int quantity) {
+        if (quantity <= 0 || quantity > 100) {
+            return "Số lượng bản sao phải từ 1 đến 100.";
+        }
+        String countSql = "SELECT COUNT(*) FROM BOOK_COPY WHERE BookID = ?";
+
+        try (Connection conn = DBContext.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                int seq = 1;
+                try (PreparedStatement psCount = conn.prepareStatement(countSql)) {
+                    psCount.setInt(1, bookId);
+                    try (ResultSet rs = psCount.executeQuery()) {
+                        if (rs.next()) {
+                            seq = rs.getInt(1) + 1;
+                        }
+                    }
+                }
+                insertBatchInTransaction(conn, bookId, quantity, seq);
+                conn.commit();
+                return null;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            return "Lỗi thêm hàng loạt bản sao: " + e.getMessage();
+        }
+    }
+
+    /**
+     * Tạo sẵn {@code quantity} bản sao AVAILABLE trong transaction hiện tại, tự tránh trùng mã vạch.
+     */
+    public static void insertBatchInTransaction(Connection conn, int bookId, int quantity, int startSeq)
+            throws SQLException {
+        if (quantity <= 0) {
+            return;
+        }
+        String checkBarcodeSql = "SELECT 1 FROM BOOK_COPY WHERE Barcode = ?";
+        String insertSql = "INSERT INTO BOOK_COPY (BookID, Barcode, Status) VALUES (?, ?, 'AVAILABLE')";
+        try (PreparedStatement psCheck = conn.prepareStatement(checkBarcodeSql);
+             PreparedStatement psInsert = conn.prepareStatement(insertSql)) {
+            int seq = Math.max(1, startSeq);
+            for (int i = 0; i < quantity; i++) {
+                String barcode;
+                while (true) {
+                    barcode = String.format("BK%03d-%02d", bookId, seq++);
+                    psCheck.setString(1, barcode);
+                    try (ResultSet rs = psCheck.executeQuery()) {
+                        if (!rs.next()) {
+                            break;
+                        }
+                    }
+                }
+                psInsert.setInt(1, bookId);
+                psInsert.setString(2, barcode);
+                psInsert.executeUpdate();
+            }
+        }
+    }
+
     public String delete(int copyId) {
         String sql = "DELETE FROM BOOK_COPY WHERE CopyID = ? AND Status = 'AVAILABLE'";
         try (Connection conn = DBContext.getConnection();

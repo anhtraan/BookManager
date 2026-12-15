@@ -13,6 +13,7 @@ public class Book {
     private int totalCopies;     // Status <> 'LOST'
     private int availableCopies; // Status = 'AVAILABLE'
     private int lostCopies;      // Status = 'LOST'
+    private int pendingCopies;   // BORROW Status = 'PENDING'
 
     public Book() {
     }
@@ -100,6 +101,24 @@ public class Book {
 
     public void setLostCopies(int lostCopies) {
         this.lostCopies = lostCopies;
+    }
+
+    public int getPendingCopies() {
+        return pendingCopies;
+    }
+
+    public void setPendingCopies(int pendingCopies) {
+        this.pendingCopies = pendingCopies;
+    }
+
+    /** Số bản còn lại có thể cho mượn (đã trừ các phiếu đang chờ duyệt). */
+    public int getRemainingCopies() {
+        return Math.max(0, availableCopies - pendingCopies);
+    }
+
+    /** true nếu kho sách không còn bản nào khả dụng để mượn. */
+    public boolean isOutOfStock() {
+        return getRemainingCopies() <= 0;
     }
 }
 

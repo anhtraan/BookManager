@@ -10,19 +10,19 @@
     <form method="post" action="${pageContext.request.contextPath}/register">
         <div class="form-group">
             <label for="fullName">Họ và tên</label>
-            <input type="text" id="fullName" name="fullName" value="<c:out value='${fullName}'/>" required placeholder="Ví dụ: Nguyễn Văn A">
+            <input type="text" id="fullName" name="fullName" autocomplete="name" value="<c:out value='${fullName}'/>" required placeholder="Ví dụ: Nguyễn Văn A">
         </div>
         <div class="form-group">
             <label for="phoneNumber">Số điện thoại</label>
-            <input type="text" id="phoneNumber" name="phoneNumber" value="<c:out value='${phoneNumber}'/>" required placeholder="Ví dụ: 0987654321">
+            <input type="text" id="phoneNumber" name="phoneNumber" inputmode="tel" autocomplete="tel" value="<c:out value='${phoneNumber}'/>" required placeholder="Ví dụ: 0987654321">
         </div>
         <div class="form-group">
             <label for="password">Mật khẩu</label>
-            <input type="password" id="password" name="password" required placeholder="Nhập mật khẩu">
+            <input type="password" id="password" name="password" autocomplete="new-password" required placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)">
         </div>
         <div class="form-group">
             <label for="confirmPassword">Nhập lại mật khẩu</label>
-            <input type="password" id="confirmPassword" name="confirmPassword" required placeholder="Xác nhận mật khẩu">
+            <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" required placeholder="Xác nhận mật khẩu">
         </div>
         <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Đăng ký</button>
     </form>

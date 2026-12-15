@@ -37,6 +37,11 @@ public class AuthFilter implements Filter {
             return;
         }
 
+        // Chống cache trình duyệt sau khi đăng xuất
+        resp.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        resp.setHeader("Pragma", "no-cache");
+        resp.setDateHeader("Expires", 0);
+
         HttpSession session = req.getSession(false);
         User currentUser = (session != null) ? (User) session.getAttribute("currentUser") : null;
 
@@ -57,9 +62,27 @@ public class AuthFilter implements Filter {
             }
         }
 
-        if (uri.startsWith("/admin/")) {
+        boolean isAdminRoute = uri.equals("/admin") || uri.startsWith("/admin/");
+        boolean isUserRoute = uri.equals("/user") || uri.startsWith("/user/");
+        boolean isPublicAuthRoute = uri.equals("/login") || uri.equals("/register") || uri.equals("/logout");
+        boolean isDefaultRoute = uri.isEmpty() || uri.equals("/") || uri.equals("/index.jsp");
+
+        if (isDefaultRoute) {
             if (currentUser == null) {
-                req.getSession(true).setAttribute("flashError", "Vui lòng đăng nhập bằng tài khoản Admin.");
+                resp.sendRedirect(ctx + "/login");
+            } else if ("ADMIN".equals(currentUser.getRole())) {
+                resp.sendRedirect(ctx + "/admin/borrows");
+            } else {
+                resp.sendRedirect(ctx + "/user/borrows");
+            }
+            return;
+        }
+
+        if (isAdminRoute) {
+            if (currentUser == null) {
+                HttpSession s = req.getSession(true);
+                savePendingRedirect(req, s, uri);
+                s.setAttribute("flashError", "Vui lòng đăng nhập bằng tài khoản Admin.");
                 resp.sendRedirect(ctx + "/login");
                 return;
             }
@@ -68,9 +91,15 @@ public class AuthFilter implements Filter {
                 resp.sendRedirect(ctx + "/books");
                 return;
             }
-        } else if (uri.startsWith("/user/")) {
+            if (uri.equals("/admin") || uri.equals("/admin/")) {
+                resp.sendRedirect(ctx + "/admin/borrows");
+                return;
+            }
+        } else if (isUserRoute) {
             if (currentUser == null) {
-                req.getSession(true).setAttribute("flashError", "Vui lòng đăng nhập để sử dụng chức năng mượn sách.");
+                HttpSession s = req.getSession(true);
+                savePendingRedirect(req, s, uri);
+                s.setAttribute("flashError", "Vui lòng đăng nhập để sử dụng chức năng mượn sách.");
                 resp.sendRedirect(ctx + "/login");
                 return;
             }
@@ -79,12 +108,33 @@ public class AuthFilter implements Filter {
                 resp.sendRedirect(ctx + "/books");
                 return;
             }
-        } else if (uri.equals("/register") && currentUser != null) {
-            resp.sendRedirect(ctx + "/books");
+            if (uri.equals("/user") || uri.equals("/user/")) {
+                resp.sendRedirect(ctx + "/user/borrows");
+                return;
+            }
+        } else if (isPublicAuthRoute) {
+            if (uri.equals("/register") && currentUser != null) {
+                resp.sendRedirect(ctx + "/books");
+                return;
+            }
+        } else if (currentUser == null) {
+            // Chưa đăng nhập không thể truy cập trực tiếp các trang như /books, /home,...
+            HttpSession s = req.getSession(true);
+            savePendingRedirect(req, s, uri);
+            s.setAttribute("flashError", "Vui lòng đăng nhập để tiếp tục.");
+            resp.sendRedirect(ctx + "/login");
             return;
         }
 
         chain.doFilter(request, response);
+    }
+
+    private void savePendingRedirect(HttpServletRequest req, HttpSession session, String uri) {
+        if ("GET".equalsIgnoreCase(req.getMethod()) && !uri.equals("/login") && !uri.equals("/register")) {
+            String query = req.getQueryString();
+            String target = (query != null && !query.isEmpty()) ? (uri + "?" + query) : uri;
+            session.setAttribute("pendingRedirect", target);
+        }
     }
 }
 

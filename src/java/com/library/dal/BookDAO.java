@@ -5,7 +5,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class BookDAO {
@@ -16,10 +18,13 @@ public class BookDAO {
                 "SELECT b.BookID, b.CategoryID, c.CategoryName, b.Title, b.Author, b.Description, b.ImageUrl, "
                 + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS TotalCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS AvailableCopies, "
-                + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies "
+                + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies, "
+                + "ISNULL(MAX(pb.PendingCount), 0) AS PendingCopies "
                 + "FROM BOOK b "
                 + "JOIN CATEGORY c ON b.CategoryID = c.CategoryID "
                 + "LEFT JOIN BOOK_COPY bc ON b.BookID = bc.BookID "
+                + "LEFT JOIN (SELECT BookID, COUNT(*) AS PendingCount FROM BORROW WHERE Status = 'PENDING' GROUP BY BookID) pb "
+                + "ON b.BookID = pb.BookID "
                 + "WHERE 1=1 "
         );
 
@@ -65,10 +70,13 @@ public class BookDAO {
         String sql = "SELECT b.BookID, b.CategoryID, c.CategoryName, b.Title, b.Author, b.Description, b.ImageUrl, "
                 + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS TotalCopies, "
                 + "ISNULL(SUM(CASE WHEN bc.Status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS AvailableCopies, "
-                + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies "
+                + "ISNULL(SUM(CASE WHEN bc.Status = 'LOST' THEN 1 ELSE 0 END), 0) AS LostCopies, "
+                + "ISNULL(MAX(pb.PendingCount), 0) AS PendingCopies "
                 + "FROM BOOK b "
                 + "JOIN CATEGORY c ON b.CategoryID = c.CategoryID "
                 + "LEFT JOIN BOOK_COPY bc ON b.BookID = bc.BookID "
+                + "LEFT JOIN (SELECT BookID, COUNT(*) AS PendingCount FROM BORROW WHERE Status = 'PENDING' GROUP BY BookID) pb "
+                + "ON b.BookID = pb.BookID "
                 + "WHERE b.BookID = ? "
                 + "GROUP BY b.BookID, b.CategoryID, c.CategoryName, b.Title, b.Author, b.Description, b.ImageUrl";
         try (Connection conn = DBContext.getConnection();
@@ -84,18 +92,51 @@ public class BookDAO {
     }
 
     public String insert(Book book) {
-        String sql = "INSERT INTO BOOK (CategoryID, Title, Author, Description, ImageUrl) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = DBContext.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, book.getCategoryId());
-            ps.setNString(2, book.getTitle().trim());
-            ps.setNString(3, book.getAuthor().trim());
-            setNullableNString(ps, 4, book.getDescription());
-            setNullableNString(ps, 5, book.getImageUrl());
-            ps.executeUpdate();
-            return null;
+        return insertBooksWithCopies(Collections.singletonList(book), Collections.singletonList(0));
+    }
+
+    /**
+     * Thêm một hoặc nhiều đầu sách mới kèm số lượng bản sao ban đầu vào kho.
+     */
+    public String insertBooksWithCopies(List<Book> books, List<Integer> copyCounts) {
+        if (books == null || books.isEmpty()) {
+            return "Vui lòng nhập ít nhất 1 đầu sách.";
+        }
+        String insertBookSql = "INSERT INTO BOOK (CategoryID, Title, Author, Description, ImageUrl) VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection conn = DBContext.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement psBook = conn.prepareStatement(insertBookSql, Statement.RETURN_GENERATED_KEYS)) {
+                for (int idx = 0; idx < books.size(); idx++) {
+                    Book book = books.get(idx);
+                    int qty = (copyCounts != null && idx < copyCounts.size()) ? Math.max(0, copyCounts.get(idx)) : 0;
+
+                    psBook.setInt(1, book.getCategoryId());
+                    psBook.setNString(2, book.getTitle().trim());
+                    psBook.setNString(3, book.getAuthor().trim());
+                    setNullableNString(psBook, 4, book.getDescription());
+                    setNullableNString(psBook, 5, book.getImageUrl());
+                    psBook.executeUpdate();
+
+                    int newBookId;
+                    try (ResultSet keys = psBook.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("Không lấy được BookID vừa tạo.");
+                        }
+                        newBookId = keys.getInt(1);
+                    }
+
+                    BookCopyDAO.insertBatchInTransaction(conn, newBookId, qty, 1);
+                }
+
+                conn.commit();
+                return null;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
-            return "Lỗi thêm tựa sách: " + e.getMessage();
+            return "Lỗi thêm đầu sách: " + e.getMessage();
         }
     }
 
@@ -151,6 +192,7 @@ public class BookDAO {
         b.setTotalCopies(rs.getInt("TotalCopies"));
         b.setAvailableCopies(rs.getInt("AvailableCopies"));
         b.setLostCopies(rs.getInt("LostCopies"));
+        b.setPendingCopies(rs.getInt("PendingCopies"));
         return b;
     }
 }

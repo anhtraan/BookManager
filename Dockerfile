@@ -28,7 +28,7 @@ ENV TZ=Asia/Ho_Chi_Minh
 
 RUN rm -rf /usr/local/tomcat/webapps/ROOT \
     && mkdir -p /usr/local/tomcat/webapps/ROOT \
-    && printf '%s\n' '<%@ page session="false" %><% response.sendRedirect("/LibraryManagement/books"); %>' > /usr/local/tomcat/webapps/ROOT/index.jsp
+    && printf '%s\n' '<%@ page session="false" %><% response.sendRedirect("/LibraryManagement/login"); %>' > /usr/local/tomcat/webapps/ROOT/index.jsp
 
 COPY --from=builder /tmp/LibraryManagement.war /usr/local/tomcat/webapps/LibraryManagement.war
 

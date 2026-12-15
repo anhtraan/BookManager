@@ -50,6 +50,7 @@ public class HomeServlet extends HttpServlet {
             User user = (session != null) ? (User) session.getAttribute("currentUser") : null;
             if (user != null && "USER".equals(user.getRole())) {
                 req.setAttribute("activeQuota", borrowDAO.countActiveQuota(user.getUserId()));
+                req.setAttribute("activeBookIds", borrowDAO.findActiveBookIdsByUser(user.getUserId()));
             }
         } catch (SQLException e) {
             req.setAttribute("error", "Lỗi tải danh mục sách: " + e.getMessage());

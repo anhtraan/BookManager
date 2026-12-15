@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 @WebServlet(name = "AdminBookServlet", urlPatterns = {"/admin/books"})
 public class AdminBookServlet extends HttpServlet {
@@ -56,7 +58,73 @@ public class AdminBookServlet extends HttpServlet {
         String action = req.getParameter("action");
         HttpSession session = req.getSession();
 
-        if ("add".equals(action) || "update".equals(action)) {
+        if ("add".equals(action)) {
+            String[] titles = req.getParameterValues("title");
+            String[] authors = req.getParameterValues("author");
+            String[] catParams = req.getParameterValues("categoryId");
+            String[] descriptions = req.getParameterValues("description");
+            String[] imageUrls = req.getParameterValues("imageUrl");
+            String[] copyCountsParam = req.getParameterValues("initialCopies");
+
+            if (titles == null || authors == null || catParams == null
+                    || titles.length == 0 || titles.length != authors.length || titles.length != catParams.length) {
+                session.setAttribute("flashError", "Vui lòng nhập đầy đủ thông tin các đầu sách mới.");
+                resp.sendRedirect(req.getContextPath() + "/admin/books");
+                return;
+            }
+
+            List<Book> newBooks = new ArrayList<>();
+            List<Integer> copyCounts = new ArrayList<>();
+            int totalCopiesAdded = 0;
+
+            try {
+                for (int i = 0; i < titles.length; i++) {
+                    String title = titles[i];
+                    String author = authors[i];
+                    String catParam = catParams[i];
+                    if (title == null || title.trim().isEmpty()
+                            || author == null || author.trim().isEmpty()
+                            || catParam == null || catParam.trim().isEmpty()) {
+                        session.setAttribute("flashError",
+                                "Dòng sách #" + (i + 1) + ": Vui lòng nhập đầy đủ Tên sách, Tác giả và Thể loại.");
+                        resp.sendRedirect(req.getContextPath() + "/admin/books");
+                        return;
+                    }
+
+                    int qty = 1;
+                    if (copyCountsParam != null && i < copyCountsParam.length
+                            && copyCountsParam[i] != null && !copyCountsParam[i].trim().isEmpty()) {
+                        qty = Integer.parseInt(copyCountsParam[i].trim());
+                    }
+                    if (qty < 0 || qty > 100) {
+                        session.setAttribute("flashError",
+                                "Dòng sách #" + (i + 1) + ": Số lượng nhập kho phải từ 0 đến 100.");
+                        resp.sendRedirect(req.getContextPath() + "/admin/books");
+                        return;
+                    }
+
+                    Book b = new Book();
+                    b.setCategoryId(Integer.parseInt(catParam.trim()));
+                    b.setTitle(title);
+                    b.setAuthor(author);
+                    b.setDescription((descriptions != null && i < descriptions.length) ? descriptions[i] : null);
+                    b.setImageUrl((imageUrls != null && i < imageUrls.length) ? imageUrls[i] : null);
+                    newBooks.add(b);
+                    copyCounts.add(qty);
+                    totalCopiesAdded += qty;
+                }
+
+                String err = bookDAO.insertBooksWithCopies(newBooks, copyCounts);
+                if (err != null) {
+                    session.setAttribute("flashError", err);
+                } else {
+                    session.setAttribute("flashSuccess",
+                            "Đã thêm " + newBooks.size() + " đầu sách mới (tổng " + totalCopiesAdded + " bản sao vào kho).");
+                }
+            } catch (NumberFormatException e) {
+                session.setAttribute("flashError", "Dữ liệu số (Thể loại hoặc Số lượng) không hợp lệ.");
+            }
+        } else if ("update".equals(action)) {
             String title = req.getParameter("title");
             String author = req.getParameter("author");
             String description = req.getParameter("description");
@@ -72,27 +140,18 @@ public class AdminBookServlet extends HttpServlet {
 
             try {
                 Book b = new Book();
+                b.setBookId(Integer.parseInt(req.getParameter("bookId")));
                 b.setCategoryId(Integer.parseInt(catParam));
                 b.setTitle(title);
                 b.setAuthor(author);
                 b.setDescription(description);
                 b.setImageUrl(req.getParameter("imageUrl"));
 
-                String err;
-                if ("add".equals(action)) {
-                    err = bookDAO.insert(b);
-                    if (err == null) {
-                        session.setAttribute("flashSuccess", "Đã thêm đầu sách mới.");
-                    }
-                } else {
-                    b.setBookId(Integer.parseInt(req.getParameter("bookId")));
-                    err = bookDAO.update(b);
-                    if (err == null) {
-                        session.setAttribute("flashSuccess", "Đã cập nhật đầu sách.");
-                    }
-                }
+                String err = bookDAO.update(b);
                 if (err != null) {
                     session.setAttribute("flashError", err);
+                } else {
+                    session.setAttribute("flashSuccess", "Đã cập nhật đầu sách.");
                 }
             } catch (NumberFormatException e) {
                 session.setAttribute("flashError", "Dữ liệu số không hợp lệ.");

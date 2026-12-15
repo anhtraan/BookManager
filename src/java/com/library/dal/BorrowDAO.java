@@ -6,7 +6,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class BorrowDAO {
 
@@ -26,62 +30,189 @@ public class BorrowDAO {
     }
 
     /**
-     * U2: User gửi yêu cầu mượn sách (tối đa 5 phiếu PENDING + BORROWING).
+     * Tập hợp BookID mà người dùng hiện đang mượn hoặc đang chờ duyệt.
+     */
+    public Set<Integer> findActiveBookIdsByUser(int userId) throws SQLException {
+        Set<Integer> ids = new HashSet<>();
+        String sql = "SELECT BookID FROM BORROW WHERE UserID = ? AND Status IN ('PENDING', 'BORROWING')";
+        try (Connection conn = DBContext.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getInt(1));
+                }
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * U2: User gửi yêu cầu mượn 1 cuốn sách (tối đa 5 phiếu PENDING + BORROWING).
      */
     public String requestBorrow(int userId, int bookId) {
+        return requestBorrowMultiple(userId, Collections.singletonList(bookId));
+    }
+
+    /**
+     * User tạo đơn mượn 1 hoặc nhiều đầu sách (trạng thái PENDING).
+     */
+    public String requestBorrowMultiple(int userId, List<Integer> bookIds) {
+        return createBorrowOrders(userId, bookIds, false, false);
+    }
+
+    /**
+     * Admin tạo đơn mượn cho bạn đọc (cho mượn ngay BORROWING hoặc tạo chờ duyệt PENDING).
+     */
+    public String createBorrowOrderByAdmin(int userId, List<Integer> bookIds, boolean approveImmediately) {
+        return createBorrowOrders(userId, bookIds, approveImmediately, true);
+    }
+
+    private String createBorrowOrders(int userId, List<Integer> rawBookIds,
+            boolean approveImmediately, boolean verifyUserActive) {
+        if (rawBookIds == null || rawBookIds.isEmpty()) {
+            return "Vui lòng chọn ít nhất 1 cuốn sách để tạo đơn mượn!";
+        }
+        List<Integer> bookIds = new ArrayList<>(new LinkedHashSet<>(rawBookIds));
+        bookIds.removeIf(id -> id == null || id <= 0);
+        if (bookIds.isEmpty()) {
+            return "Danh sách sách không hợp lệ!";
+        }
+
         try (Connection conn = DBContext.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                if (verifyUserActive) {
+                    String userSql = "SELECT Status FROM USERS WHERE UserID = ?";
+                    try (PreparedStatement ps = conn.prepareStatement(userSql)) {
+                        ps.setInt(1, userId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                conn.rollback();
+                                return "Không tìm thấy tài khoản bạn đọc!";
+                            }
+                            if (!"ACTIVE".equals(rs.getString("Status"))) {
+                                conn.rollback();
+                                return "Tài khoản bạn đọc đang bị khóa, không thể tạo đơn mượn!";
+                            }
+                        }
+                    }
+                }
+
+                int currentActive = 0;
                 String quotaSql = "SELECT COUNT(*) FROM BORROW WITH (UPDLOCK, HOLDLOCK) "
                         + "WHERE UserID = ? AND Status IN ('PENDING', 'BORROWING')";
                 try (PreparedStatement ps = conn.prepareStatement(quotaSql)) {
                     ps.setInt(1, userId);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next() && rs.getInt(1) >= MAX_ACTIVE_BORROWS) {
-                            conn.rollback();
-                            return "Bạn đã đạt giới hạn tối đa 5 cuốn (tính cả phiếu chờ duyệt và đang mượn)!";
+                        if (rs.next()) {
+                            currentActive = rs.getInt(1);
                         }
                     }
                 }
+                if (currentActive >= MAX_ACTIVE_BORROWS) {
+                    conn.rollback();
+                    return "Đã đạt giới hạn tối đa 5 cuốn (tính cả phiếu chờ duyệt và đang mượn)!";
+                }
+                if (currentActive + bookIds.size() > MAX_ACTIVE_BORROWS) {
+                    conn.rollback();
+                    return "Số sách chọn (" + bookIds.size() + ") vượt quá hạn mức còn lại ("
+                            + (MAX_ACTIVE_BORROWS - currentActive) + " cuốn)!";
+                }
+
+                String bookSql = "SELECT b.Title, COUNT(bc.CopyID) AS TotalAll, "
+                        + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS NotLost, "
+                        + "ISNULL(SUM(CASE WHEN bc.Status = 'AVAILABLE' THEN 1 ELSE 0 END), 0) AS AvailableCount "
+                        + "FROM BOOK b LEFT JOIN BOOK_COPY bc WITH (UPDLOCK, HOLDLOCK) ON b.BookID = bc.BookID "
+                        + "WHERE b.BookID = ? GROUP BY b.BookID, b.Title";
                 String dupSql = "SELECT COUNT(*) FROM BORROW WHERE UserID = ? AND BookID = ? AND Status IN ('PENDING', 'BORROWING')";
-                try (PreparedStatement ps = conn.prepareStatement(dupSql)) {
-                    ps.setInt(1, userId);
-                    ps.setInt(2, bookId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next() && rs.getInt(1) > 0) {
-                            conn.rollback();
-                            return "Bạn đã có phiếu chờ duyệt hoặc đang mượn cuốn sách này!";
-                        }
-                    }
-                }
-
-                // Kiểm tra tựa sách tồn tại và không bị mất hết toàn bộ bản sao
-                String bookSql = "SELECT COUNT(bc.CopyID) AS TotalAll, "
-                        + "ISNULL(SUM(CASE WHEN bc.Status <> 'LOST' THEN 1 ELSE 0 END), 0) AS NotLost "
-                        + "FROM BOOK b LEFT JOIN BOOK_COPY bc ON b.BookID = bc.BookID "
-                        + "WHERE b.BookID = ? GROUP BY b.BookID";
-                try (PreparedStatement ps = conn.prepareStatement(bookSql)) {
-                    ps.setInt(1, bookId);
-                    try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            conn.rollback();
-                            return "Tựa sách không tồn tại!";
-                        }
-                        int totalAll = rs.getInt("TotalAll");
-                        int notLost = rs.getInt("NotLost");
-                        if (totalAll > 0 && notLost == 0) {
-                            conn.rollback();
-                            return "Tựa sách này đã bị loại khỏi danh mục vì toàn bộ bản sao đã mất!";
-                        }
-                    }
-                }
-
-                String insertSql = "INSERT INTO BORROW (UserID, BookID, RequestDate, RenewCount, Status) "
+                String pendingSql = "SELECT COUNT(*) FROM BORROW WITH (UPDLOCK, HOLDLOCK) WHERE BookID = ? AND Status = 'PENDING'";
+                String findCopySql = "SELECT TOP 1 CopyID FROM BOOK_COPY WITH (UPDLOCK, ROWLOCK) "
+                        + "WHERE BookID = ? AND Status = 'AVAILABLE' ORDER BY CopyID ASC";
+                String updateCopySql = "UPDATE BOOK_COPY SET Status = 'BORROWED' WHERE CopyID = ?";
+                String insertImmediateSql = "INSERT INTO BORROW (UserID, BookID, CopyID, RequestDate, BorrowDate, DueDate, RenewCount, Status) "
+                        + "VALUES (?, ?, ?, CAST(GETDATE() AS DATE), CAST(GETDATE() AS DATE), DATEADD(DAY, 7, CAST(GETDATE() AS DATE)), 0, 'BORROWING')";
+                String insertPendingSql = "INSERT INTO BORROW (UserID, BookID, RequestDate, RenewCount, Status) "
                         + "VALUES (?, ?, CAST(GETDATE() AS DATE), 0, 'PENDING')";
-                try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                    ps.setInt(1, userId);
-                    ps.setInt(2, bookId);
-                    ps.executeUpdate();
+
+                for (int bookId : bookIds) {
+                    String title;
+                    int totalAll;
+                    int notLost;
+                    int availableCount;
+                    try (PreparedStatement ps = conn.prepareStatement(bookSql)) {
+                        ps.setInt(1, bookId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                conn.rollback();
+                                return "Tựa sách #" + bookId + " không tồn tại!";
+                            }
+                            title = rs.getNString("Title");
+                            totalAll = rs.getInt("TotalAll");
+                            notLost = rs.getInt("NotLost");
+                            availableCount = rs.getInt("AvailableCount");
+                        }
+                    }
+
+                    if (totalAll > 0 && notLost == 0) {
+                        conn.rollback();
+                        return "Sách \"" + title + "\" đã bị loại khỏi danh mục vì toàn bộ bản sao đã mất!";
+                    }
+
+                    try (PreparedStatement ps = conn.prepareStatement(dupSql)) {
+                        ps.setInt(1, userId);
+                        ps.setInt(2, bookId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next() && rs.getInt(1) > 0) {
+                                conn.rollback();
+                                return "Bạn đọc đã có phiếu chờ duyệt hoặc đang mượn sách \"" + title + "\"!";
+                            }
+                        }
+                    }
+
+                    if (approveImmediately) {
+                        Integer copyId = null;
+                        try (PreparedStatement ps = conn.prepareStatement(findCopySql)) {
+                            ps.setInt(1, bookId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) {
+                                    copyId = rs.getInt("CopyID");
+                                }
+                            }
+                        }
+                        if (copyId == null) {
+                            conn.rollback();
+                            return "Sách \"" + title + "\" hiện đã hết bản rảnh trong kho!";
+                        }
+                        try (PreparedStatement ps = conn.prepareStatement(updateCopySql)) {
+                            ps.setInt(1, copyId);
+                            ps.executeUpdate();
+                        }
+                        try (PreparedStatement ps = conn.prepareStatement(insertImmediateSql)) {
+                            ps.setInt(1, userId);
+                            ps.setInt(2, bookId);
+                            ps.setInt(3, copyId);
+                            ps.executeUpdate();
+                        }
+                    } else {
+                        int pendingCount = 0;
+                        try (PreparedStatement ps = conn.prepareStatement(pendingSql)) {
+                            ps.setInt(1, bookId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) {
+                                    pendingCount = rs.getInt(1);
+                                }
+                            }
+                        }
+                        if (availableCount - pendingCount <= 0) {
+                            conn.rollback();
+                            return "Sách \"" + title + "\" hiện đã hết bản khả dụng trong kho!";
+                        }
+                        try (PreparedStatement ps = conn.prepareStatement(insertPendingSql)) {
+                            ps.setInt(1, userId);
+                            ps.setInt(2, bookId);
+                            ps.executeUpdate();
+                        }
+                    }
                 }
 
                 conn.commit();
@@ -91,7 +222,7 @@ public class BorrowDAO {
                 throw e;
             }
         } catch (SQLException e) {
-            return "Lỗi gửi yêu cầu mượn: " + e.getMessage();
+            return "Lỗi tạo đơn mượn: " + e.getMessage();
         }
     }
 

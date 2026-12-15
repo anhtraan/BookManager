@@ -28,7 +28,66 @@
 
 <div class="alert alert-info">
     Hạn mức mượn hiện tại: <strong>${activeQuota} / 5</strong> cuốn (gồm <strong>${borrowingList.size()}</strong> đang mượn và <strong>${pendingList.size()}</strong> chờ duyệt).
-    <a href="${pageContext.request.contextPath}/books" style="margin-left: 10px; font-weight: 600;">+ Tìm &amp; mượn thêm sách</a>
+    <a href="${pageContext.request.contextPath}/books" style="margin-left: 10px; font-weight: 600;">+ Tìm trong kho sách</a>
+</div>
+
+<!-- Tạo đơn mượn nhiều sách -->
+<div class="card" id="create-borrow">
+    <h2>Tạo đơn mượn sách mới</h2>
+    <c:choose>
+        <c:when test="${activeQuota >= 5}">
+            <p class="muted">Bạn đã đạt hạn mức tối đa <strong>5 / 5</strong> cuốn. Vui lòng trả sách hoặc hủy yêu cầu chờ duyệt để mượn thêm.</p>
+        </c:when>
+        <c:otherwise>
+            <form method="post" action="${pageContext.request.contextPath}/user/borrow">
+                <input type="hidden" name="from" value="borrows">
+                <div class="form-group">
+                    <label for="userBookSearch">Lọc nhanh sách trong kho (có thể chọn tối đa ${5 - activeQuota} cuốn)</label>
+                    <input type="text" id="userBookSearch" placeholder="Nhập tên sách hoặc tác giả..." oninput="filterBookList('userBookSearch', 'userBookList')">
+                </div>
+                <div class="borrow-book-list" id="userBookList">
+                    <c:forEach var="bk" items="${books}">
+                        <c:set var="alreadyActive" value="${activeBookIds != null && activeBookIds.contains(bk.bookId)}"/>
+                        <c:set var="disabledItem" value="${bk.outOfStock || alreadyActive}"/>
+                        <label class="borrow-book-item <c:if test='${disabledItem}'>disabled</c:if>"
+                               data-search="<c:out value='${bk.title} ${bk.author}'/>">
+                            <span class="borrow-book-main">
+                                <input type="checkbox" name="bookIds" value="${bk.bookId}" <c:if test="${disabledItem}">disabled</c:if>>
+                                <span>
+                                    <strong><c:out value="${bk.title}"/></strong>
+                                    <span class="muted"> &mdash; <c:out value="${bk.author}"/></span>
+                                </span>
+                            </span>
+                            <span>
+                                <c:choose>
+                                    <c:when test="${alreadyActive}">
+                                        <span class="badge badge-blue">Đang mượn / chờ</span>
+                                    </c:when>
+                                    <c:when test="${bk.remainingCopies > 0}">
+                                        <span class="badge badge-green">Còn ${bk.remainingCopies} cuốn</span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="badge badge-red">Đã hết</span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </span>
+                        </label>
+                    </c:forEach>
+                </div>
+                <button type="submit" class="btn btn-success">Tạo đơn mượn</button>
+            </form>
+            <script>
+                function filterBookList(inputId, listId) {
+                    var q = (document.getElementById(inputId).value || '').toLowerCase().trim();
+                    var items = document.getElementById(listId).querySelectorAll('.borrow-book-item');
+                    items.forEach(function (el) {
+                        var text = (el.getAttribute('data-search') || '').toLowerCase();
+                        el.style.display = text.indexOf(q) !== -1 ? 'flex' : 'none';
+                    });
+                }
+            </script>
+        </c:otherwise>
+    </c:choose>
 </div>
 
 <!-- U4 & U6: Sách đang mượn -->
@@ -39,7 +98,8 @@
             <p class="muted">Hiện bạn không có cuốn sách nào đang mượn.</p>
         </c:when>
         <c:otherwise>
-            <table>
+            <div class="table-responsive">
+            <table class="responsive-table">
                 <thead>
                     <tr>
                         <th>Tên sách</th>
@@ -54,15 +114,15 @@
                 <tbody>
                     <c:forEach var="b" items="${borrowingList}">
                         <tr>
-                            <td>
-                                <strong><c:out value="${b.bookTitle}"/></strong><br>
+                            <td class="cell-stack" data-label="Tên sách">
+                                <strong><c:out value="${b.bookTitle}"/></strong>
                                 <span class="muted"><c:out value="${b.bookAuthor}"/></span>
                             </td>
-                            <td><code><c:out value="${b.barcode}"/></code></td>
-                            <td><fmt:formatDate value="${b.borrowDate}" pattern="dd/MM/yyyy"/></td>
-                            <td><strong><fmt:formatDate value="${b.dueDate}" pattern="dd/MM/yyyy"/></strong></td>
-                            <td>${b.renewCount} lần</td>
-                            <td>
+                            <td data-label="Mã vạch"><code><c:out value="${b.barcode}"/></code></td>
+                            <td data-label="Ngày mượn"><fmt:formatDate value="${b.borrowDate}" pattern="dd/MM/yyyy"/></td>
+                            <td data-label="Hạn trả"><strong><fmt:formatDate value="${b.dueDate}" pattern="dd/MM/yyyy"/></strong></td>
+                            <td data-label="Đã gia hạn">${b.renewCount} lần</td>
+                            <td data-label="Tình trạng">
                                 <c:choose>
                                     <c:when test="${b.overdue}">
                                         <span class="badge badge-red">Quá hạn (${-b.daysRemaining} ngày)</span>
@@ -78,7 +138,7 @@
                                     </c:otherwise>
                                 </c:choose>
                             </td>
-                            <td>
+                            <td class="cell-actions" data-label="Gia hạn">
                                 <c:choose>
                                     <c:when test="${b.canRenew}">
                                         <form method="post" action="${pageContext.request.contextPath}/user/renew">
@@ -100,6 +160,7 @@
                     </c:forEach>
                 </tbody>
             </table>
+            </div>
         </c:otherwise>
     </c:choose>
 </div>
@@ -112,7 +173,8 @@
             <p class="muted">Không có yêu cầu nào đang chờ duyệt.</p>
         </c:when>
         <c:otherwise>
-            <table>
+            <div class="table-responsive">
+            <table class="responsive-table">
                 <thead>
                     <tr>
                         <th>Mã phiếu</th>
@@ -125,11 +187,11 @@
                 <tbody>
                     <c:forEach var="b" items="${pendingList}">
                         <tr>
-                            <td>#${b.borrowId}</td>
-                            <td><strong><c:out value="${b.bookTitle}"/></strong></td>
-                            <td><fmt:formatDate value="${b.requestDate}" pattern="dd/MM/yyyy"/></td>
-                            <td><span class="badge badge-yellow">Chờ duyệt</span></td>
-                            <td>
+                            <td data-label="Mã phiếu">#${b.borrowId}</td>
+                            <td data-label="Tên sách"><strong><c:out value="${b.bookTitle}"/></strong></td>
+                            <td data-label="Ngày gửi yêu cầu"><fmt:formatDate value="${b.requestDate}" pattern="dd/MM/yyyy"/></td>
+                            <td data-label="Trạng thái"><span class="badge badge-yellow">Chờ duyệt</span></td>
+                            <td class="cell-actions" data-label="Thao tác">
                                 <form method="post" action="${pageContext.request.contextPath}/user/cancel"
                                       onsubmit="return confirm('Hủy yêu cầu mượn sách này?');">
                                     <input type="hidden" name="borrowId" value="${b.borrowId}">
@@ -140,6 +202,7 @@
                     </c:forEach>
                 </tbody>
             </table>
+            </div>
         </c:otherwise>
     </c:choose>
 </div>
@@ -152,7 +215,8 @@
             <p class="muted">Chưa có lịch sử mượn trả nào.</p>
         </c:when>
         <c:otherwise>
-            <table>
+            <div class="table-responsive">
+            <table class="responsive-table">
                 <thead>
                     <tr>
                         <th>Mã phiếu</th>
@@ -167,26 +231,28 @@
                 <tbody>
                     <c:forEach var="b" items="${historyList}">
                         <tr>
-                            <td>#${b.borrowId}</td>
-                            <td><c:out value="${b.bookTitle}"/></td>
-                            <td>
+                            <td data-label="Mã phiếu">#${b.borrowId}</td>
+                            <td data-label="Tên sách"><c:out value="${b.bookTitle}"/></td>
+                            <td data-label="Mã vạch">
                                 <c:choose>
                                     <c:when test="${not empty b.barcode}"><code><c:out value="${b.barcode}"/></code></c:when>
                                     <c:otherwise><span class="muted">-</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <td><fmt:formatDate value="${b.requestDate}" pattern="dd/MM/yyyy"/></td>
-                            <td>
-                                <c:if test="${b.borrowDate != null}">
-                                    <fmt:formatDate value="${b.borrowDate}" pattern="dd/MM/yyyy"/>
-                                </c:if>
+                            <td data-label="Ngày gửi"><fmt:formatDate value="${b.requestDate}" pattern="dd/MM/yyyy"/></td>
+                            <td data-label="Ngày mượn">
+                                <c:choose>
+                                    <c:when test="${b.borrowDate != null}"><fmt:formatDate value="${b.borrowDate}" pattern="dd/MM/yyyy"/></c:when>
+                                    <c:otherwise><span class="muted">-</span></c:otherwise>
+                                </c:choose>
                             </td>
-                            <td>
-                                <c:if test="${b.returnDate != null}">
-                                    <fmt:formatDate value="${b.returnDate}" pattern="dd/MM/yyyy"/>
-                                </c:if>
+                            <td data-label="Ngày trả / đóng">
+                                <c:choose>
+                                    <c:when test="${b.returnDate != null}"><fmt:formatDate value="${b.returnDate}" pattern="dd/MM/yyyy"/></c:when>
+                                    <c:otherwise><span class="muted">-</span></c:otherwise>
+                                </c:choose>
                             </td>
-                            <td>
+                            <td data-label="Trạng thái">
                                 <c:choose>
                                     <c:when test="${b.status == 'RETURNED'}"><span class="badge badge-green">Đã trả</span></c:when>
                                     <c:when test="${b.status == 'REJECTED'}"><span class="badge badge-red">Bị từ chối</span></c:when>
@@ -198,6 +264,7 @@
                     </c:forEach>
                 </tbody>
             </table>
+            </div>
         </c:otherwise>
     </c:choose>
 </div>
