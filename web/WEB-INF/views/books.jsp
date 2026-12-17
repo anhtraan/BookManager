@@ -62,16 +62,8 @@
                         <th>Tác giả</th>
                         <th>Thể loại</th>
                         <th>Mô tả</th>
-                        <c:choose>
-                            <c:when test="${sessionScope.currentUser.role == 'ADMIN'}">
-                                <th>Số lượng</th>
-                                <th>Đã mượn</th>
-                            </c:when>
-                            <c:otherwise>
-                                <th>Tổng số cuốn</th>
-                                <th>Kho sách (Còn lại)</th>
-                            </c:otherwise>
-                        </c:choose>
+                        <th>Số lượng</th>
+                        <th>Kho sách (Còn lại)</th>
                         <th>Thao tác</th>
                     </tr>
                 </thead>
@@ -103,12 +95,7 @@
                                     <c:otherwise><span class="muted">Không có mô tả</span></c:otherwise>
                                 </c:choose>
                             </td>
-                            <c:if test="${sessionScope.currentUser.role == 'ADMIN'}">
-                            <td data-label="Số lượng">${b.availableCopies}</td>
-                            <td data-label="Đã mượn">${b.borrowedCopies}</td>
-                            </c:if>
-                            <c:if test="${sessionScope.currentUser.role != 'ADMIN'}">
-                            <td data-label="Tổng số cuốn">${b.totalCopies}</td>
+                            <td data-label="Số lượng">${b.totalCopies}</td>
                             <td data-label="Kho sách (Còn lại)">
                                 <c:choose>
                                     <c:when test="${b.remainingCopies > 0}">
@@ -122,7 +109,6 @@
                                     <div class="stock-note">(${b.pendingCopies} đang chờ duyệt)</div>
                                 </c:if>
                             </td>
-                            </c:if>
                             <td class="cell-actions" data-label="Thao tác">
                                 <c:choose>
                                     <c:when test="${sessionScope.currentUser == null}">
